@@ -3,7 +3,6 @@ import { openKeywordTrend } from './keyword-trend.mjs';
 
 const $ = id => document.getElementById(id);
 const api = '/api/v1/demand/';
-const groupBar = $('groups');
 const categoryTrigger = $('category-trigger');
 const menu = $('category-menu');
 const search = $('category-search');
@@ -32,7 +31,7 @@ const termFilters = new Map(['roots', 'keywords'].map(kind => [kind, {
 }]));
 const rootTerms = termFilters.get('roots').selected;
 const keywordTerms = termFilters.get('keywords').selected;
-let bounds, path = [], lists = [[], [], []], group = 'all', page = 1;
+let bounds, path = [], lists = [[], [], []], page = 1;
 let menuRevision = 0;
 let resultsRequest;
 let showingFavorites = false;
@@ -112,7 +111,6 @@ function renderSelection() {
   $('favorite-toggle').setAttribute('aria-pressed', String(saved));
   $('favorite-toggle').setAttribute('aria-label', saved ? '取消收藏当前类目' : '收藏当前类目');
   $('favorite-toggle').textContent = saved ? '★' : '☆';
-  groupBar.hidden = !path.length || !range();
 }
 
 function normalize(value) {
@@ -646,7 +644,6 @@ async function queryRoots() {
   const request = new AbortController();
   resultsRequest = request;
   const params = parameters(dates, selection);
-  params.set('group', group);
   params.set('page', page);
   params.set('pageSize', pageSize);
   const searchText = termFilters.get('roots').search.value.trim();
@@ -785,18 +782,6 @@ for (const [kind, state] of tables) {
 }
 
 const options = await readJSON('options');
-for (const item of options?.groups ?? []) {
-  const control = button(item.label, 'pill', () => {
-    if (group === item.id) return;
-    group = item.id;
-    page = 1;
-    for (const sibling of groupBar.children) sibling.setAttribute('aria-pressed', String(sibling.dataset.group === group));
-    void queryRoots();
-  });
-  control.dataset.group = item.id;
-  control.setAttribute('aria-pressed', String(item.id === group));
-  groupBar.append(control);
-}
 if (options?.minDate && options?.maxDate) {
   bounds = options;
   for (const input of dateInputs) {

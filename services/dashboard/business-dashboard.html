@@ -14,7 +14,7 @@ main{padding:9px 0 10px;display:flex;flex-direction:column;min-width:0}h1,h2,p{m
 .field{min-width:0;display:flex;align-items:center;gap:6px}.label{flex:none;font-size:12px;font-weight:650;color:var(--muted);white-space:nowrap}.date-field{justify-self:end}.date-field .range{width:min(280px,25vw);min-width:230px}
 .range{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:7px}.range span{color:var(--muted);font-size:12px}
 .control,.category-trigger{height:31px;width:100%;min-width:0;border:1px solid #d3dce9;border-radius:6px;background:white;padding:4px 8px}.control{font-size:13px}.category-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left}.category-trigger span:first-child{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.chevron{font-size:17px;color:var(--muted);line-height:1}
-.presets,.groups{display:flex;flex-wrap:wrap;gap:6px}.presets{gap:4px}.presets .pill{min-height:26px;padding:3px 7px;font-size:12px}
+.presets{display:flex;flex-wrap:wrap;gap:4px}.presets .pill{min-height:26px;padding:3px 7px;font-size:12px}
 .pill,.menu-tab,.paging button{min-height:29px;padding:4px 10px;border:1px solid var(--line);border-radius:6px;background:#f8faff;font-size:13px;font-weight:600}
 :is(.pill,.menu-tab)[aria-pressed=true]{background:var(--wash);border-color:#b8c8fa;color:#2540bd}
 .category-box{display:flex;gap:5px;flex:1;min-width:0;max-width:620px}.save{flex:0 0 31px;border:1px solid var(--line);border-radius:6px;background:white;color:#465a75;font-size:17px}.save[aria-pressed=true]{color:#855100;background:#fff5df;border-color:#eadbb9}
@@ -30,7 +30,7 @@ main{padding:9px 0 10px;display:flex;flex-direction:column;min-width:0}h1,h2,p{m
 .pane{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}.pane-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;border-bottom:1px solid var(--line);min-height:49px}.pane-head h2{min-width:0}.collapse{border:1px solid var(--line);background:#f8faff;border-radius:6px;color:#3d5475;padding:4px 7px;font-size:12px;white-space:nowrap}.collapse:hover{background:var(--wash)}
 .pane-body{display:flex;flex-direction:column;padding:11px;flex:1;min-height:0;min-width:0}.pane[data-collapsed=true] .pane-head{flex-direction:column;justify-content:start;flex:1;padding:9px 4px;border-bottom:0}.pane[data-collapsed=true] h2{writing-mode:vertical-rl;white-space:nowrap}.pane[data-collapsed=true] .collapse{order:-1;font-size:16px;line-height:1;padding:4px}.scope{display:block;color:var(--muted);font-size:12px;margin-bottom:8px;line-height:1.4;overflow-wrap:anywhere}
 .divider{border:0;border-radius:5px;cursor:col-resize;touch-action:none;position:relative;min-height:100%;background:transparent}.divider::after{content:"";position:absolute;top:calc(50% - 26px);height:52px;left:3px;right:3px;border-radius:4px;background:#d2dcec}.divider:hover::after,.divider:focus-visible::after,.divider[data-dragging]::after{background:#6683ec}.divider:focus-visible{outline:2px solid #416af0;outline-offset:-1px}.resizing,.resizing *{user-select:none!important;cursor:col-resize!important}
-.groups{margin-bottom:12px}.pane-body > :not(.pane-results),.pane-results .table-footer{flex:none}.pane-results{display:flex;flex-direction:column;min-height:0}.table-scroll{min-height:0;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:9px}.table-scroll:focus-visible{outline:2px solid #416af0;outline-offset:2px}
+.pane-body > :not(.pane-results),.pane-results .table-footer{flex:none}.pane-results{display:flex;flex-direction:column;min-height:0}.table-scroll{min-height:0;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:9px}.table-scroll:focus-visible{outline:2px solid #416af0;outline-offset:2px}
 .term-tools{display:flex;align-items:center;gap:6px;margin-bottom:9px}.term-tools .control{flex:1}.term-tools button{flex:none;white-space:nowrap}
 #products-tools{max-width:460px}
 .term-choice{background:none;border:0;padding:0;text-align:left;color:inherit;font-weight:inherit;overflow-wrap:anywhere}.term-choice[aria-pressed=true]{color:#2647bf}
@@ -120,7 +120,6 @@ table{width:100%;border-collapse:separate;border-spacing:0;text-align:left;min-w
         <input class="control" id="roots-search" type="search" placeholder="搜索词根" aria-label="搜索词根" maxlength="150">
         <button class="pill" id="roots-clear" type="button" disabled>清除筛选</button>
       </div>
-      <div class="groups" id="groups" aria-label="词根归类" hidden></div>
       <span class="scope" id="scope" hidden></span>
       <div class="pane-results" id="results" hidden>
       <div class="table-scroll" tabindex="0" role="region" aria-label="词根排行滚动区域"><table aria-label="词根排行">
