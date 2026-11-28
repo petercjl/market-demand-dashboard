@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { homedir, platform } from 'node:os';
 import { join } from 'node:path';
 import { categoryRequest, isDate, wordRootRequest } from './demand-filters.mjs';
-import { tableRequest, tableRows, tableTemplate } from './report-tables.mjs';
+import { keywordTrendPoints, keywordTrendRequest, keywordTrendTemplate, tableRequest, tableRows, tableTemplate } from './report-tables.mjs';
 
 const origin = 'https://hq.yucekj.com';
 const configHome = process.env.XDG_CONFIG_HOME || join(homedir(), '.config');
@@ -199,6 +199,12 @@ export function createYuceProvider(state) {
     return tableRows(template, kind, rows, selection);
   }
 
+  async function keywordTrend(selection) {
+    const template = await keywordTrendTemplate(selection.metric);
+    const data = await query(template.path, keywordTrendRequest(template, selection), 'table', template.appVersion);
+    return keywordTrendPoints(template, data, selection);
+  }
+
   async function dateBounds() {
     const data = await query('/api/exploreData/queryFieldMinMaxValue', { fieldId: config.dimensions[0].fields.date });
     const minDate = String(data.minValue ?? '').slice(0, 10);
@@ -265,5 +271,5 @@ export function createYuceProvider(state) {
       await browser.call('Target.detachFromTarget', { sessionId }).catch(() => {});
     }
   }
-  return { sample: requestSample, categories, dateBounds, wordRoots, table, login, child: browser.child };
+  return { sample: requestSample, categories, dateBounds, wordRoots, table, keywordTrend, login, child: browser.child };
 }

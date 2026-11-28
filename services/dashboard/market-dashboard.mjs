@@ -4,7 +4,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 const html = await readFile(new URL('./business-dashboard.html', import.meta.url));
-const scripts = new Map(await Promise.all(['workbench.mjs', 'pane-layout.mjs'].map(async name =>
+const scripts = new Map(await Promise.all(['workbench.mjs', 'pane-layout.mjs', 'keyword-trend.mjs'].map(async name =>
   ['/' + name, await readFile(new URL('./' + name, import.meta.url))])));
 const stateHome = process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state');
 const apiSocket = process.env.MARKET_API_SOCKET || join(stateHome, 'business-api', 'api.sock');
@@ -16,6 +16,7 @@ const dataPaths = new Set([
   '/api/v1/demand/categories', '/api/v1/demand/sample',
   '/api/v1/demand/options', '/api/v1/demand/word-roots',
   '/api/v1/demand/keywords', '/api/v1/demand/products',
+  '/api/v1/demand/keyword-trend',
 ]);
 const http = createServer((request, response) => {
   if (request.method !== 'GET') {

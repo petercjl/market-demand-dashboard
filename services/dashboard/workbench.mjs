@@ -1,4 +1,5 @@
 import './pane-layout.mjs';
+import { openKeywordTrend } from './keyword-trend.mjs';
 
 const $ = id => document.getElementById(id);
 const api = '/api/v1/demand/';
@@ -397,6 +398,16 @@ function renderTable(kind, data) {
     if (kind === 'products') renderProduct(entry, row);
     else {
       termCell(entry, row.keyword, 'keywords');
+      const trend = entry.insertCell();
+      if (row.keyword) {
+        const control = button('趋势', 'pill trend-button', event => {
+          event.stopPropagation();
+          const dates = range();
+          if (dates && path.length) openKeywordTrend(row.keyword, path[0], dates.end, bounds.minDate, readJSON);
+        });
+        control.setAttribute('aria-label', '查看「' + row.keyword + '」趋势');
+        trend.append(control);
+      }
       for (const key of ['searchIndex', 'clickIndex', 'paymentIndex', 'clickRate', 'paymentRate',
         'searchChange', 'clickChange', 'paymentChange']) cell(entry, row[key], 'num');
     }

@@ -2,14 +2,14 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { containsCondition } from './demand-filters.mjs';
+import { containsCondition, isDate } from './demand-filters.mjs';
 
 const configHome = process.env.XDG_CONFIG_HOME || join(homedir(), '.config');
 const defaultFile = join(configHome, 'market-insights', 'workbench-source-templates.json');
 const categoryLabels = ['一级类目', '二级类目', '三级类目'];
 let loaded;
 
-export async function tableTemplate(kind) {
+async function templates() {
   loaded ??= readFile(process.env.WORKBENCH_SOURCE_TEMPLATES ||
     new URL('./workbench-source-templates.json', import.meta.url), 'utf8').catch(error => {
     if (error.code === 'ENOENT' && !process.env.WORKBENCH_SOURCE_TEMPLATES) return readFile(defaultFile, 'utf8');
@@ -18,7 +18,11 @@ export async function tableTemplate(kind) {
     loaded = undefined;
     throw error;
   });
-  const template = (await loaded).main?.[kind];
+  return loaded;
+}
+
+export async function tableTemplate(kind) {
+  const template = (await templates()).main?.[kind];
   if (template?.method !== 'POST' || template.path !== '/api/reportFormItem/getCardData' ||
       template.body?.formChartType !== 'MERGE_LIST') throw new Error('Invalid table request template.');
   return template;
@@ -26,6 +30,49 @@ export async function tableTemplate(kind) {
 
 function configs(body) {
   return Object.fromEntries(body.cardDataConfigList.map(item => [item.type, item.cardDataConfigElement]));
+}
+
+export const KEYWORD_METRICS = new Map([['search', '搜索指数'], ['click', '点击指数'], ['payment', '支付指数']]);
+
+export async function keywordTrendTemplate(metric) {
+  const template = (await templates()).keywordTrend?.[metric];
+  if (template?.method !== 'POST' || template.path !== '/api/reportFormItem/getCardData' ||
+      template.body?.formChartType !== 'LINE') throw new Error('Invalid keyword trend template.');
+  return template;
+}
+
+export function keywordTrendRequest(template, selection) {
+  const body = structuredClone(template.body);
+  const [dates, category, keyword] = configs(body).QUERY_CONDITION.queryConfigList[0].queryList;
+  dates.disableConvertTimeType = true;
+  dates.timeType = 'YEAR_MONTH_DAY';
+  Object.assign(dates.conditionItems[0], {
+    queryConditionType: 'BETWEEN', keys: [selection.start + ' 00:00:00', selection.end + ' 23:59:59'],
+  });
+  category.conditionItems[0].keys = [selection.path[0]];
+  keyword.conditionItems[0].keys = [selection.keyword];
+  body.cancelToken = randomUUID();
+  return body;
+}
+
+export function keywordTrendPoints(template, data, selection) {
+  if (!Array.isArray(data?.cardData)) throw new Error('Unexpected trend response.');
+  if (!data.cardData.length) return [];
+  const fields = configs(template.body).FIELD.fieldConfigList;
+  const columnIds = (data.columnHeadList ?? []).map(group => group.cardHeadItemList?.at(-1)?.fieldId);
+  const index = label => columnIds.indexOf(fields.find(field => field.aliasName === label)?.cardFieldId);
+  const dateColumn = index('统计日期');
+  const valueColumn = index(KEYWORD_METRICS.get(selection.metric));
+  if (dateColumn < 0 || valueColumn < 0) throw new Error('Unexpected trend columns.');
+  const points = new Map();
+  for (const row of data.cardData) {
+    const date = String(row.columns?.[dateColumn] ?? '').slice(0, 10);
+    const value = row.origs?.[valueColumn];
+    if (isDate(date) && date >= selection.start && date <= selection.end && typeof value === 'number' && Number.isFinite(value)) {
+      points.set(date, value);
+    }
+  }
+  return [...points].sort(([left], [right]) => left.localeCompare(right)).map(([date, value]) => ({ date, value }));
 }
 
 export function tableRequest(template, kind, selection) {

@@ -32,6 +32,9 @@ esac
 if ! git -C "$repo" cat-file -e "$commit:$source/${files[0]}" 2>/dev/null; then
   source=.
 fi
+if [[ $component == dashboard ]] && git -C "$repo" cat-file -e "$commit:$source/keyword-trend.mjs" 2>/dev/null; then
+  files+=(keyword-trend.mjs)
+fi
 if [[ $component == api ]] && git -C "$repo" cat-file -e "$commit:$source/report-tables.mjs" 2>/dev/null; then
   files+=(report-tables.mjs)
   test -s "${WORKBENCH_SOURCE_TEMPLATES:-$destination/workbench-source-templates.json}"

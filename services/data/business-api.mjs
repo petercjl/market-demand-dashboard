@@ -6,6 +6,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createYuceProvider, YuceError } from './yuce-provider.mjs';
 import { isDate, ROOT_GROUPS } from './demand-filters.mjs';
+import { KEYWORD_METRICS } from './report-tables.mjs';
 
 const stateHome = process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state');
 const state = process.env.BUSINESS_API_STATE || join(stateHome, 'business-api');
@@ -26,6 +27,7 @@ const routes = new Map([
   ['/api/v1/demand/options', demandOptions],
   ['/api/v1/demand/word-roots', demandWordRoots],
   ['/api/v1/demand/keywords', url => demandTable(url, 'keywords')],
+  ['/api/v1/demand/keyword-trend', demandKeywordTrend],
   ['/api/v1/demand/products', url => demandTable(url, 'products')],
   ['/api/v1/demand/sample', demandSample],
 ]);
@@ -100,6 +102,18 @@ async function demandTable(url, kind) {
   return whileSignedIn(() => yuce.table(kind, { ...selection, page, pageSize, ...filters }), {
     rows: [], total: null, page, pageSize, fetchedAt: null,
   });
+}
+
+async function demandKeywordTrend(url) {
+  const selection = selectionFrom(url, 1);
+  const metric = url.searchParams.get('metric') ?? 'search';
+  const keyword = url.searchParams.get('keyword')?.trim();
+  if (!selection.path.length || !keyword || keyword.length > 150 || !KEYWORD_METRICS.has(metric) ||
+      Date.parse(selection.end) - Date.parse(selection.start) >= 366 * 86400000) {
+    invalid('请选择有效的类目、搜索词、趋势指标和日期范围。');
+  }
+  const points = await whileSignedIn(() => yuce.keywordTrend({ ...selection, metric, keyword }), []);
+  return { points };
 }
 
 async function authenticate(request, response) {
