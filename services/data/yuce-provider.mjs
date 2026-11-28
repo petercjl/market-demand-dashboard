@@ -141,6 +141,7 @@ function readLoginState() {
 export function createYuceProvider(state) {
   const browser = launchBrowser(state);
   const inFlight = new Map();
+  let lastSuccess;
 
   async function selectPage() {
     const { targetInfos } = await browser.call('Target.getTargets');
@@ -148,9 +149,10 @@ export function createYuceProvider(state) {
       URL.canParse(target.url) && new URL(target.url).origin === origin);
   }
 
-  async function query(endpoint, body, kind, appVersion = config.appVersion) {
+  async function query(endpoint, body, kind, appVersion = config.appVersion, strictSessionCheck = false) {
     const page = await selectPage();
-    if (!page || new URL(page.url).hash.startsWith('#/login')) {
+    if (!page) throw new YuceError('YUCE_SOURCE_NOT_READY', '数据源页面尚未就绪。');
+    if (new URL(page.url).hash.startsWith('#/login')) {
       throw new YuceError('YUCE_LOGIN_REQUIRED', '请在后台完成数据源登录。');
     }
     const { sessionId } = await browser.call('Target.attachToTarget', { targetId: page.targetId, flatten: true });
@@ -161,12 +163,15 @@ export function createYuceProvider(state) {
         awaitPromise: true, returnByValue: true,
       }, sessionId);
       const data = response.result?.value;
-      if ([401, 403].includes(data?.status) || /unauth|login|^(401|403)$/i.test(data?.code ?? '')) {
+      const forbidden = data?.status === 403 || data?.code === '403';
+      if (data?.status === 401 || /unauth|login|^401$/i.test(data?.code ?? '') ||
+          (forbidden && !strictSessionCheck)) {
         throw new YuceError('YUCE_LOGIN_REQUIRED', '请在后台完成数据源登录。');
       }
       if (data?.status !== 200 || data?.code !== '200' || data.data == null) {
         throw new YuceError('YUCE_NO_SAMPLE', '数据源未返回可用结果，请稍后重试。');
       }
+      lastSuccess = performance.now();
       return data.data;
     } finally {
       await browser.call('Target.detachFromTarget', { sessionId }).catch(() => {});
@@ -205,8 +210,9 @@ export function createYuceProvider(state) {
     return keywordTrendPoints(template, data, selection);
   }
 
-  async function dateBounds() {
-    const data = await query('/api/exploreData/queryFieldMinMaxValue', { fieldId: config.dimensions[0].fields.date });
+  async function dateBounds({ strictSessionCheck = false } = {}) {
+    const data = await query('/api/exploreData/queryFieldMinMaxValue', { fieldId: config.dimensions[0].fields.date },
+      'table', config.appVersion, strictSessionCheck);
     const minDate = String(data.minValue ?? '').slice(0, 10);
     const maxDate = String(data.maxValue ?? '').slice(0, 10);
     if (!isDate(minDate) || !isDate(maxDate)) throw new YuceError('YUCE_NO_SAMPLE', '无法读取可用统计日期。');
@@ -271,5 +277,8 @@ export function createYuceProvider(state) {
       await browser.call('Target.detachFromTarget', { sessionId }).catch(() => {});
     }
   }
-  return { sample: requestSample, categories, dateBounds, wordRoots, table, keywordTrend, login, child: browser.child };
+  return {
+    sample: requestSample, categories, dateBounds, wordRoots, table, keywordTrend, login, child: browser.child,
+    lastSuccessAt: () => lastSuccess,
+  };
 }

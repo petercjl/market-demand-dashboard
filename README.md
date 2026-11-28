@@ -35,6 +35,8 @@
 
 服务器登录由取数服务自己的 `POST /api/v1/source/login` 处理。管理员通过受控入口或 SSH 私有通道提交 JSON 字段 `account`、`password`，并带上 `X-Business-Login: account-form`。登录会话保存在取数服务自己的浏览器资料目录。无显示环境时默认使用无头模式；遇到上游人工验证时使用带显示环境的 `windowed` 模式。现有 Mac 管理入口和线上公开端口属于当前站点的部署配置。
 
+取数服务启动后会尝试在 15 秒时检查一次会话。有成功请求时，下一次心跳推迟至空闲满 15 分钟。探测只查询可用统计日期。日志 `[session-heartbeat] ok` 表示探测成功。`probe_unavailable` 表示暂时无法探测。`login_required_unconfirmed` 会在 1 分钟后复核，连续两次要求登录才记录 `login_required`。管理员可通过 Mac 后台入口重新登录。
+
 ## GitHub 更新与发布
 
 标准安装从固定检出目录运行，推送后通过 SSH 更新检出目录，然后执行对应服务的重启脚本。可以分别发布和重启两个服务。

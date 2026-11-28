@@ -32,6 +32,50 @@ const routes = new Map([
   ['/api/v1/demand/sample', demandSample],
 ]);
 let loggingIn = false;
+let stopping = false;
+const heartbeatInterval = 15 * 60 * 1000;
+const heartbeatRetry = 60 * 1000;
+let heartbeatTimer;
+let loginFailures = 0;
+
+function scheduleHeartbeat(delay) {
+  if (!stopping) heartbeatTimer = setTimeout(checkSession, delay).unref();
+}
+
+async function checkSession() {
+  if (loggingIn) {
+    scheduleHeartbeat(heartbeatRetry);
+    return;
+  }
+  const lastSuccess = yuce.lastSuccessAt();
+  const remaining = lastSuccess === undefined ? 0 : lastSuccess + heartbeatInterval - performance.now();
+  if (remaining > 0) {
+    loginFailures = 0;
+    scheduleHeartbeat(Math.ceil(remaining));
+    return;
+  }
+  let nextCheck = heartbeatInterval;
+  try {
+    await yuce.dateBounds({ strictSessionCheck: true });
+    loginFailures = 0;
+    if (!stopping) console.info('[session-heartbeat] ok');
+  } catch (error) {
+    if (stopping) return;
+    if (error.code === 'YUCE_LOGIN_REQUIRED') {
+      loginFailures += 1;
+      if (loginFailures === 1) {
+        console.warn('[session-heartbeat] login_required_unconfirmed');
+        nextCheck = heartbeatRetry;
+      } else if (loginFailures === 2) {
+        console.warn('[session-heartbeat] login_required');
+      }
+    } else {
+      loginFailures = 0;
+      console.warn('[session-heartbeat] probe_unavailable');
+    }
+  }
+  scheduleHeartbeat(nextCheck);
+}
 
 function invalid(message) {
   throw new YuceError('INVALID_SELECTION', message);
@@ -51,7 +95,7 @@ async function whileSignedIn(query, empty) {
   try {
     return await query();
   } catch (error) {
-    if (error.code !== 'YUCE_LOGIN_REQUIRED') throw error;
+    if (!['YUCE_LOGIN_REQUIRED', 'YUCE_SOURCE_NOT_READY'].includes(error.code)) throw error;
     return empty;
   }
 }
@@ -167,7 +211,7 @@ async function demandSample(url) {
   try {
     sample = { ...await yuce.sample(category.source), dataMode: 'live' };
   } catch (error) {
-    if (error.code !== 'YUCE_LOGIN_REQUIRED') throw error;
+    if (!['YUCE_LOGIN_REQUIRED', 'YUCE_SOURCE_NOT_READY'].includes(error.code)) throw error;
     sample = { rows: [], dateRange: null, fetchedAt: null, dataMode: 'unavailable', status: 'login_required' };
   }
   const { word, searchIndex, change } = sample.rows[0] ?? {};
@@ -224,9 +268,9 @@ async function removeStaleSocket(path) {
   await unlink(path);
 }
 
-let stopping = false;
 function stop() {
   stopping = true;
+  clearTimeout(heartbeatTimer);
   server.close();
   yuce.child.kill();
 }
@@ -239,6 +283,7 @@ try {
   server.listen(socket);
   await once(server, 'listening');
   await chmod(socket, 0o600);
+  scheduleHeartbeat(15000);
 } catch (error) {
   stop();
   throw error;
