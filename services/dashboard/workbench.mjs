@@ -451,8 +451,11 @@ function renderProduct(entry, row) {
   line.className = 'product-name';
   if (row.imageUrl) line.append(productImage(row, 'product-image'));
   const text = document.createElement('div');
+  text.className = 'product-name-copy';
   const title = document.createElement(row.productUrl ? 'a' : 'strong');
+  title.className = 'product-title';
   title.textContent = row.name || '—';
+  if (row.name) title.title = row.name;
   if (row.productUrl) {
     title.href = row.productUrl;
     title.target = '_blank';

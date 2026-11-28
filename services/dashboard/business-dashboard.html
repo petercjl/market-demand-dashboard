@@ -49,7 +49,11 @@ table{width:100%;border-collapse:separate;border-spacing:0;text-align:left;min-w
 .index{display:flex;align-items:center;justify-content:end;gap:7px;white-space:nowrap}.track{display:none;width:clamp(36px,8vw,140px);height:6px;border-radius:8px;background:#e9eefc;overflow:hidden}.bar{display:block;height:100%;background:#5377ef;border-radius:inherit}.roots-body{container-type:inline-size}
 @container (min-width:350px){.track{display:block}th,td{padding-inline:9px}}
 .table-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;color:var(--muted);font-size:13px}.paging{display:flex;align-items:center;gap:8px}
-.detail-table th,.detail-table td{padding-inline:9px}.detail-table th{white-space:nowrap}.detail-table td:first-child{min-width:100px}.detail-table .product-cell{min-width:210px}.product-name{display:flex;align-items:center;gap:9px;line-height:1.4}.product-name a{color:#2846bb;text-decoration:none}.product-name a:hover{text-decoration:underline}.product-image{height:38px;width:38px;object-fit:contain;background:#f0f4fb;flex:none}.product-id{display:block;margin-top:3px;font-size:11px;color:var(--muted)}
+.detail-table th,.detail-table td{padding-inline:9px}.detail-table th{white-space:nowrap}.detail-table td:first-child{min-width:100px}
+#product-list-view{container-type:inline-size}.products-table{table-layout:fixed;min-width:940px}.products-table .product-column{width:clamp(130px,35cqw,230px)}
+.table-scroll .products-table thead th{z-index:2}.table-scroll .products-table thead .product-column{left:0;z-index:3;box-shadow:1px 0 var(--line)}
+.products-table .product-cell{position:sticky;left:0;z-index:1;background:white;box-shadow:1px 0 var(--line)}.products-table tr:hover .product-cell{background:#fafbff}
+.product-name{display:flex;align-items:center;gap:9px;line-height:1.4}.product-name-copy{flex:1;min-width:0}.product-title{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.product-name a{color:#2846bb;text-decoration:none}.product-name a:hover{text-decoration:underline}.product-image{height:38px;width:38px;object-fit:contain;background:#f0f4fb;flex:none}.product-id{display:block;margin-top:3px;font-size:11px;color:var(--muted)}
 .product-modes{display:flex;gap:4px;margin-inline-start:auto}.product-modes .pill{padding-inline:8px;white-space:nowrap}.pane[data-collapsed=true] .product-modes{display:none}
 .product-gallery{padding:1px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,185px),1fr));grid-auto-rows:max-content;align-items:start;align-content:start;gap:10px;border:0;border-radius:0}
 .product-card{display:block;min-width:0;padding:3px;background:white;border:1px solid var(--line);border-radius:9px}.product-card:hover{border-color:#8da4ef;background:#f8faff}.product-card:focus-visible{outline-offset:-2px}
@@ -160,8 +164,8 @@ table{width:100%;border-collapse:separate;border-spacing:0;text-align:left;min-w
     </div>
     <div class="pane-body" id="products-body">
       <div class="pane-results" id="products-results" hidden>
-        <div class="table-scroll" id="product-list-view" tabindex="0" role="region" aria-label="商品成交列表滚动区域"><table class="detail-table" aria-label="商品成交列表">
-          <thead><tr><th scope="col">商品</th><th scope="col">店铺</th><th scope="col" class="num">成交额</th><th scope="col" class="num">成交量</th><th scope="col" class="num">件单价</th><th scope="col">统计日期</th><th scope="col" class="num">成交额环比</th><th scope="col" class="num">成交量环比</th><th scope="col" class="num">单价环比</th></tr></thead>
+        <div class="table-scroll" id="product-list-view" tabindex="0" role="region" aria-label="商品成交列表滚动区域"><table class="detail-table products-table" aria-label="商品成交列表">
+          <thead><tr><th scope="col" class="product-column">商品</th><th scope="col">店铺</th><th scope="col" class="num">成交额</th><th scope="col" class="num">成交量</th><th scope="col" class="num">件单价</th><th scope="col">统计日期</th><th scope="col" class="num">成交额环比</th><th scope="col" class="num">成交量环比</th><th scope="col" class="num">单价环比</th></tr></thead>
           <tbody id="products-rows"></tbody>
         </table></div>
         <div class="table-scroll product-gallery" id="product-gallery-view" tabindex="0" role="region" aria-label="商品大图滚动区域" hidden></div>
