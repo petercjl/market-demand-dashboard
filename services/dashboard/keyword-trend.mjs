@@ -103,7 +103,8 @@ async function load(control) {
   current.request = request;
   current.plot = null;
   for (const button of controls) button.setAttribute('aria-pressed', String(button === control));
-  chart.hidden = caption.hidden = true;
+  chart.setAttribute('hidden', '');
+  caption.hidden = true;
   status.hidden = false;
   status.textContent = '正在加载趋势…';
   const { keyword, category, start, end } = current;
@@ -116,7 +117,8 @@ async function load(control) {
   }
   current.plot = () => draw(data.points, start, end, control.textContent);
   status.hidden = true;
-  chart.hidden = caption.hidden = false;
+  chart.removeAttribute('hidden');
+  caption.hidden = false;
   current.plot();
 }
 
