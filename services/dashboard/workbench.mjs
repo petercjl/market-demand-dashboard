@@ -220,7 +220,8 @@ function renderRows(data, dates, selection) {
     const entry = document.createElement('tr');
     cell(entry, (data.page - 1) * data.pageSize + i + 1, 'rank');
     cell(entry, row.word, 'term');
-    const metric = cell(entry, '', 'num');
+    const metric = entry.insertCell();
+    metric.className = 'num';
     const figure = document.createElement('div'), track = document.createElement('span');
     const bar = document.createElement('span'), value = document.createElement('span');
     figure.className = 'index';
