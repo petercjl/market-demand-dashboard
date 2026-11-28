@@ -9,24 +9,21 @@ const menu = $('category-menu');
 const search = $('category-search');
 const columns = [1, 2, 3].map(level => $('level-' + level));
 const pageSize = 20;
+const galleryPageSize = 100;
 const storageKey = 'market-insights.category-favorites.v1';
 const catalog = new Map();
 const presetNames = ['昨日', '前天', '本周', '本月', '今年'];
 const dateInputs = [$('start'), $('end')];
-const tables = new Map([['keywords', { page: 1 }], ['products', { page: 1 }]]);
+const productTable = { page: 1, galleryPage: 1 };
+const tables = new Map([['keywords', { page: 1 }], ['products', productTable]]);
 const productModes = [...$('product-modes').querySelectorAll('[data-product-mode]')];
 const productGallery = $('product-gallery-view');
-const gallerySentinel = $('product-gallery-sentinel');
 const productFields = [
   ['store', '店铺'], ['sales', '成交额'], ['quantity', '成交量'], ['price', '件单价'],
   ['statDate', '统计日期'], ['salesChange', '成交额环比'],
   ['quantityChange', '成交量环比'], ['priceChange', '单价环比'],
 ];
 let productMode = 'list';
-let galleryQuery;
-const galleryObserver = new IntersectionObserver(entries => {
-  if (entries.some(entry => entry.isIntersecting)) void loadGalleryBatch();
-}, { root: productGallery, rootMargin: '0px 0px 240px' });
 const termFilters = new Map(['roots', 'keywords'].map(kind => [kind, {
   search: $(kind + '-search'), clear: $(kind + '-clear'), selected: new Set(),
 }]));
@@ -293,7 +290,7 @@ function selectionChanged(kind) {
     tables.get('keywords').page = 1;
     void queryTable('keywords');
   }
-  tables.get('products').page = 1;
+  productTable.page = productTable.galleryPage = 1;
   void queryTable('products');
 }
 
@@ -451,52 +448,16 @@ function galleryCard(row) {
   return card;
 }
 
-async function loadGalleryBatch() {
-  const current = galleryQuery;
-  if (!current || current.loading || current.done) return;
-  current.loading = true;
-  galleryObserver.disconnect();
-  const status = $('product-gallery-status');
-  const retry = $('product-gallery-retry');
-  retry.hidden = true;
-  status.textContent = '正在加载商品…';
-  current.params.set('page', current.page);
-  const data = await readJSON('products', current.params, current.request.signal);
-  if (galleryQuery !== current || current.request.signal.aborted) return;
-  current.loading = false;
-  status.textContent = '';
-  if (!data) {
-    if (current.page > 1) {
-      status.textContent = '商品暂时无法加载';
-      retry.hidden = false;
-    }
-    return;
-  }
-  if (!data.fetchedAt) {
-    current.done = true;
-    $('products-results').hidden = true;
-    productGallery.replaceChildren(gallerySentinel);
-    return;
-  }
-  if (current.page === 1 && !data.rows.length) {
-    current.done = true;
-    $('products-empty').hidden = !current.filtered;
-    return;
-  }
-  gallerySentinel.before(...data.rows.map(galleryCard));
-  const hasTotal = Number.isInteger(data.total);
-  $('products-result-count').textContent = hasTotal ? '共 ' + data.total.toLocaleString('zh-CN') + ' 条' : '';
-  $('products-results').hidden = false;
-  if (current.page === 1) productGallery.scrollTop = 0;
-  current.done = !data.rows.length || (hasTotal ? data.page * data.pageSize >= data.total : data.rows.length < data.pageSize);
-  gallerySentinel.hidden = current.done;
-  if (current.done) return;
-  current.page = data.page + 1;
-  galleryObserver.observe(gallerySentinel);
+function tablePageKey(kind) {
+  return kind === 'products' && productMode === 'gallery' ? 'galleryPage' : 'page';
 }
 
 function renderTable(kind, data) {
-  if (kind === 'products') {
+  if (tablePageKey(kind) === 'galleryPage') {
+    productGallery.replaceChildren(...data.rows.map(galleryCard));
+    $('products-results').hidden = false;
+    productGallery.scrollTop = 0;
+  } else if (kind === 'products') {
     $('products-rows').replaceChildren(...data.rows.map(row => {
       const entry = document.createElement('tr');
       renderProduct(entry, row);
@@ -535,19 +496,18 @@ for (const control of productModes) {
     void queryTable('products');
   });
 }
-$('product-gallery-retry').addEventListener('click', () => void loadGalleryBatch());
+$('product-gallery-retry').addEventListener('click', () => void queryTable('products'));
 
 async function queryTable(kind) {
   const state = tables.get(kind);
   state.request?.abort();
+  const pageKey = tablePageKey(kind);
+  const showGallery = pageKey === 'galleryPage';
   if (kind === 'products') {
-    galleryObserver.disconnect();
-    galleryQuery = undefined;
-    const showGallery = productMode === 'gallery';
     productGallery.hidden = !showGallery;
-    productGallery.replaceChildren(gallerySentinel);
+    productGallery.replaceChildren();
     $('product-list-view').hidden = showGallery;
-    $('products-paging').hidden = showGallery;
+    $('product-gallery-failed').hidden = true;
   }
   $(kind + '-results').hidden = true;
   $(kind + '-empty').hidden = true;
@@ -556,20 +516,18 @@ async function queryTable(kind) {
   const request = new AbortController();
   state.request = request;
   const params = parameters(dates, path);
-  params.set('page', state.page);
-  params.set('pageSize', pageSize);
+  params.set('page', state[pageKey]);
+  params.set('pageSize', showGallery ? galleryPageSize : pageSize);
   const terms = kind === 'products' && keywordTerms.size ? keywordTerms : rootTerms;
   for (const term of terms) params.append('term', term);
   const searchText = kind === 'keywords' ? termFilters.get(kind).search.value.trim() : '';
   if (searchText) params.set('search', searchText);
-  if (kind === 'products' && productMode === 'gallery') {
-    gallerySentinel.hidden = false;
-    galleryQuery = { params, request, page: 1, filtered: terms.size > 0 };
-    await loadGalleryBatch();
+  const data = await readJSON(kind, params, request.signal);
+  if (state.request !== request || request.signal.aborted) return;
+  if (!data?.fetchedAt) {
+    if (showGallery && !data && state.galleryPage > 1) $('product-gallery-failed').hidden = false;
     return;
   }
-  const data = await readJSON(kind, params, request.signal);
-  if (state.request !== request || request.signal.aborted || !data?.fetchedAt) return;
   if (data.rows.length) renderTable(kind, data);
   else if (terms.size || searchText) $(kind + '-empty').hidden = false;
 }
@@ -583,6 +541,7 @@ function refreshResults() {
     $(kind + '-tools').hidden = !path.length || !range();
   }
   page = 1;
+  productTable.galleryPage = 1;
   void queryRoots();
   for (const [kind, state] of tables) {
     state.page = 1;
@@ -735,8 +694,8 @@ for (const [kind, filter] of termFilters) {
   });
 }
 for (const [kind, state] of tables) {
-  $(kind + '-previous').addEventListener('click', () => { state.page -= 1; void queryTable(kind); });
-  $(kind + '-next').addEventListener('click', () => { state.page += 1; void queryTable(kind); });
+  $(kind + '-previous').addEventListener('click', () => { state[tablePageKey(kind)] -= 1; void queryTable(kind); });
+  $(kind + '-next').addEventListener('click', () => { state[tablePageKey(kind)] += 1; void queryTable(kind); });
 }
 
 const options = await readJSON('options');
