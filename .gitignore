@@ -1,0 +1,17 @@
+/demand-template.json
+/demand-preview.json
+/.env
+/.env.*
+/*.log
+.DS_Store
+
+# Local sign-in bridge and retired smoke-test prototype.
+/business-dashboard.mjs
+/business-login.html
+/business-api-display.service
+/business-api-login.service
+/login_auth.py
+/dashboard.mjs
+/index.html
+/server.py
+/yuce-link.service

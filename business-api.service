@@ -1,0 +1,16 @@
+[Unit]
+Description=Company business API
+Requires=business-api-display.service
+After=business-api-display.service
+
+[Service]
+ExecStart=%h/.nvm/versions/node/v22.23.2/bin/node %h/.local/share/business-api/business-api.mjs
+Environment=BUSINESS_API_STATE=%h/.local/state/business-api
+Environment=DISPLAY=:97
+Environment=XAUTHORITY=%h/.local/state/business-api/Xauthority
+Restart=on-failure
+RestartSec=3
+UMask=0077
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,13 @@
+[Unit]
+Description=Market dashboard web service
+After=business-api.service
+
+[Service]
+ExecStart=%h/.nvm/versions/node/v22.23.2/bin/node %h/.local/share/market-dashboard/market-dashboard.mjs
+Environment=MARKET_API_SOCKET=%h/.local/state/business-api/api.sock
+Restart=on-failure
+RestartSec=3
+UMask=0077
+
+[Install]
+WantedBy=default.target

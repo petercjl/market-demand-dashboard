@@ -1,0 +1,8 @@
+[Unit]
+Description=Market dashboard development port
+
+[Socket]
+ListenStream=0.0.0.0:18777
+
+[Install]
+WantedBy=sockets.target

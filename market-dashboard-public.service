@@ -1,0 +1,7 @@
+[Unit]
+Description=Forward the market dashboard development port
+Requires=market-dashboard.service
+After=market-dashboard.service
+
+[Service]
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd 127.0.0.1:18776

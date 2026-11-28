@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+
+component=${1:-dashboard}
+revision=${2:-HEAD}
+repo=$(git -C "$(dirname "$0")/.." rev-parse --show-toplevel)
+commit=$(git -C "$repo" rev-parse --verify "${revision}^{commit}")
+
+case "$component" in
+  dashboard)
+    destination="$HOME/.local/share/market-dashboard"
+    service=market-dashboard.service
+    files=(market-dashboard.mjs business-dashboard.html)
+    health=(http://127.0.0.1:18776/api/v1/demand/categories)
+    ;;
+  api)
+    destination="$HOME/.local/share/business-api"
+    service=business-api.service
+    files=(business-api.mjs yuce-provider.mjs)
+    test -s "$destination/demand-template.json"
+    health=(--unix-socket "$HOME/.local/state/business-api/api.sock" http://localhost/health)
+    ;;
+  *)
+    printf 'Usage: %s [dashboard|api] [git-revision]\n' "$0" >&2
+    exit 2
+    ;;
+esac
+
+systemctl --user cat "$service" >/dev/null
+state="$HOME/.local/state/market-dashboard-deploy"
+mkdir -p "$state"
+exec 9>"$state/deploy.lock"
+flock -n 9
+
+stage=$(mktemp -d "$destination/.release.XXXXXX")
+trap 'rm -rf -- "$stage"' EXIT
+for file in "${files[@]}"; do
+  test -f "$destination/$file" && test ! -L "$destination/$file"
+  git -C "$repo" show "$commit:$file" > "$stage/$file"
+  test -s "$stage/$file"
+  if [[ $file == *.mjs ]]; then node --check "$stage/$file"; fi
+done
+
+backup=$(mktemp -d "$state/$component-backup.XXXXXX")
+for file in "${files[@]}"; do
+  stat -c '%a %s %n' "$destination/$file"
+  cp -p "$destination/$file" "$backup/$file"
+done
+record="$state/$component.revision"
+if [[ -e $record ]]; then
+  test -f "$record" && test ! -L "$record"
+  cp -p "$record" "$backup/revision"
+fi
+
+healthy() {
+  systemctl --user restart "$service" &&
+    curl --noproxy '*' --retry 5 --retry-connrefused --retry-delay 1 --max-time 5 +      -fsS -o /dev/null "${health[@]}" &&
+    systemctl --user is-active --quiet "$service"
+}
+
+install_release() {
+  for file in "${files[@]}"; do
+    mv "$stage/$file" "$destination/$file" || return 1
+  done
+  healthy
+}
+
+if ! install_release; then
+  for file in "${files[@]}"; do
+    cp -p "$backup/$file" "$stage/$file"
+    mv "$stage/$file" "$destination/$file"
+  done
+  if healthy; then
+    printf 'Deployment failed. Restored the previous release from %s\n' "$backup" >&2
+  else
+    printf 'Deployment failed. Previous files restored, but the health check also failed. Backup: %s\n' "$backup" >&2
+  fi
+  exit 1
+fi
+
+printf '%s\n' "$commit" > "$stage/revision"
+mv "$stage/revision" "$record"
+printf 'Deployed %s at %s. Backup: %s\n' "$component" "$commit" "$backup"

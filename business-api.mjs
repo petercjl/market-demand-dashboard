@@ -1,0 +1,112 @@
+import { chmod, rm } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { join } from 'node:path';
+import { createYuceProvider, YuceError } from './yuce-provider.mjs';
+
+const state = process.env.BUSINESS_API_STATE;
+const socket = join(state, 'api.sock');
+const yuce = createYuceProvider(state);
+const categories = new Map([
+  ['electronics', { label: '3C 数码配件', source: '3C数码配件' }],
+  ['home', { label: '居家日用', source: '居家日用' }],
+  ['pets', { label: '宠物用品', source: '宠物/宠物食品及用品' }],
+]);
+const routes = new Map([
+  ['/health', () => ({ service: 'business-api', status: 'ok' })],
+  ['/api/v1/demand/categories', () => Array.from(categories, ([id, { label }]) => ({ id, label }))],
+  ['/api/v1/demand/sample', demandSample],
+]);
+let loggingIn = false;
+
+async function authenticate(request, response) {
+  const length = Number(request.headers['content-length']);
+  if (request.headers['x-business-login'] !== 'account-form' ||
+      request.headers['content-type']?.split(';')[0] !== 'application/json') {
+    reply(response, 403, { error: '请求来源无效。' });
+    return;
+  }
+  if (!Number.isInteger(length) || length < 1 || length > 4096) {
+    reply(response, 400, { error: '请输入有效的账号和密码。' });
+    return;
+  }
+  if (loggingIn) {
+    reply(response, 409, { error: '已有登录请求正在处理，请稍候。' });
+    return;
+  }
+  loggingIn = true;
+  try {
+    let credentials;
+    try {
+      const chunks = [];
+      for await (const chunk of request) chunks.push(chunk);
+      const data = JSON.parse(Buffer.concat(chunks));
+      const { account, password } = data ?? {};
+      if (typeof account !== 'string' || typeof password !== 'string' ||
+          !account.trim() || !password || account.length > 200 || password.length > 256) throw new Error();
+      credentials = { account: account.trim(), password };
+    } catch {
+      reply(response, 400, { error: '请输入有效的账号和密码。' });
+      return;
+    }
+    await yuce.login(credentials);
+    reply(response, 200, { status: 'connected' });
+  } catch (error) {
+    const known = error instanceof YuceError;
+    const code = known ? error.code : 'LOGIN_UNAVAILABLE';
+    const status = code === 'LOGIN_REJECTED' ? 401 : code === 'LOGIN_VERIFICATION' ? 409 : 502;
+    reply(response, status, { code, error: known ? error.message : '暂时无法登录，请稍后再试。' });
+  } finally {
+    loggingIn = false;
+  }
+}
+
+async function demandSample(url) {
+  const id = url.searchParams.get('category') ?? 'electronics';
+  const category = categories.get(id);
+  if (!category) throw new YuceError('INVALID_CATEGORY', '请选择有效类目。');
+
+  let sample;
+  try {
+    sample = { ...await yuce.sample(category.source), dataMode: 'live' };
+  } catch (error) {
+    if (error.code !== 'YUCE_LOGIN_REQUIRED') throw error;
+    sample = { rows: [], dateRange: null, fetchedAt: null, dataMode: 'unavailable', status: 'login_required' };
+  }
+  const { word, searchIndex, change } = sample.rows[0] ?? {};
+  return { category: { id, label: category.label }, word, searchIndex, change, ...sample };
+}
+
+function reply(response, status, data) {
+  response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  response.end(JSON.stringify(data));
+}
+
+const server = createServer(async (request, response) => {
+  const url = new URL(request.url, 'http://localhost');
+  if (request.method === 'POST' && url.pathname === '/api/v1/source/login') {
+    await authenticate(request, response);
+    return;
+  }
+  const route = routes.get(url.pathname);
+  if (request.method !== 'GET' || !route) {
+    reply(response, 404, { error: '接口不存在。' });
+    return;
+  }
+  try {
+    reply(response, 200, await route(url));
+  } catch (error) {
+    if (error instanceof YuceError) {
+      reply(response, error.code === 'INVALID_CATEGORY' ? 400 : 502, { code: error.code, error: error.message });
+    } else {
+      reply(response, 502, { code: 'UPSTREAM_UNAVAILABLE', error: '服务器暂时无法查询数据源，请稍后重试。' });
+    }
+  }
+});
+
+await rm(socket, { force: true });
+server.listen(socket, () => { chmod(socket, 0o600).catch(error => { throw error; }); });
+yuce.child.once('exit', () => process.exit(1));
+process.on('SIGTERM', () => {
+  yuce.child.kill();
+  server.close();
+});

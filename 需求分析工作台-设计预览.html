@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>需求分析工作台 · 设计预览</title>
+<style>
+:root{font:14px "PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:#1a2940;background:#f3f6fb;--ink:#1a2940;--muted:#56667e;--line:#e0e7f1;--blue:#2d4dde;--wash:#edf2ff}
+*{box-sizing:border-box}body{margin:0}[hidden]{display:none!important}button,select,input{font:inherit;color:inherit}button{cursor:pointer}button:disabled{cursor:default;opacity:.45}:is(button,select,input,a):focus-visible{outline:2px solid #416af0;outline-offset:2px}
+.frame{width:min(1320px,calc(100% - 64px));margin:auto}.top{background:#14223c;color:#fff}.top .frame{height:60px;display:flex;gap:14px;align-items:center}
+.mark{display:flex;gap:3px;justify-content:center;align-items:end;width:27px;height:27px;padding:6px;background:#5b7cfc;border-radius:7px}.mark i{width:3px;height:40%;background:#fff;border-radius:1px}.mark i:nth-child(2){height:67%}.mark i:nth-child(3){height:100%}
+.brand{font-size:16px;font-weight:700;letter-spacing:.04em}.preview{margin-left:auto;color:#e1e8ff;background:#263958;padding:5px 9px;border-radius:5px;font-size:12px}
+main{padding:29px 0 44px}h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,43px);letter-spacing:-.045em}h2{font-size:20px;letter-spacing:-.02em}h3{font-size:15px}.note{color:var(--muted);font-size:13px;line-height:1.6}
+.hero{display:flex;align-items:end;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:20px}.hero .note{padding-bottom:4px}
+.panel{background:white;border:1px solid var(--line);border-radius:13px}
+.filters{padding:17px 18px}.filter-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.filter-head h2{font-size:15px}
+.filter-grid{display:grid;grid-template-columns:minmax(280px,1.6fr) repeat(3,minmax(100px,1fr)) auto;gap:12px;align-items:end}
+label,.field{display:grid;gap:6px}.label{font-size:12px;font-weight:600;color:var(--muted)}
+.control{min-height:36px;width:100%;border:1px solid #d6dfed;background:white;border-radius:7px;padding:6px 8px;min-width:0}.control:disabled{background:#f4f6f9;color:#768297}
+.range{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:5px;align-items:center}.range span{color:var(--muted);font-size:12px}.range input{font-size:13px}
+.presets,.pills{display:flex;flex-wrap:wrap;gap:5px}.presets{margin-top:10px}.ghost,.pill,.action,.primary{min-height:34px;border-radius:7px;padding:6px 12px;font-weight:650}.ghost,.pill{border:1px solid var(--line);background:#f8faff}.ghost{min-height:28px;padding:3px 9px;font-size:12px}.pill[aria-pressed=true],.ghost[aria-pressed=true]{border-color:#b9c7fa;background:var(--wash);color:#213eba}.primary{border:1px solid var(--blue);background:var(--blue);color:white;min-height:36px;white-space:nowrap}.primary:hover{background:#203bb9}
+.workspace{margin-top:18px}.nav{display:flex;gap:4px;padding:0 14px;border-bottom:1px solid var(--line);overflow:auto}.nav button{position:relative;flex:none;background:none;border:0;padding:14px 16px;color:var(--muted);font-weight:650}.nav button[aria-pressed=true]{color:var(--blue)}.nav button[aria-pressed=true]::after{content:"";position:absolute;bottom:0;height:3px;border-radius:4px 4px 0 0;inset-inline:13px;background:var(--blue)}
+.view{padding:16px 18px}.view-head,.view-footer{display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap}.view-head{margin-bottom:13px}.view-footer{margin-top:12px}.view-head strong{font-size:12px;color:var(--muted);font-weight:550}
+.pills{margin-bottom:12px}.pill{min-height:30px;font-size:12px;padding:4px 10px}
+.table-scroll{overflow:auto;border:1px solid var(--line);border-radius:9px}table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}th,td{padding:10px 11px;border-bottom:1px solid #ecf0f7}thead th{background:#f4f7fc;color:#4d5e78;font-size:12px;font-weight:650}thead .group th{background:#edf2fa;color:#344968;text-align:center}tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#f8faff}td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}.term{font-weight:650}.rank{color:var(--muted);width:50px}.up{color:#0b735d}.down{color:#a23c4b}.bar-value{display:flex;align-items:center;justify-content:end;gap:9px}.track{width:clamp(28px,11vw,145px);height:6px;border-radius:8px;background:#e9eefc;overflow:hidden}.bar{display:block;height:100%;background:#5578ed;border-radius:inherit}.action{min-height:28px;padding:3px 8px;border:0;background:var(--wash);color:#2646c5;font-size:12px}.pager{display:flex;align-items:center;gap:7px}.pager .note{min-width:68px;text-align:center}
+.styles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.style-card{border:1px solid var(--line);border-radius:9px;overflow:hidden}.style-card .asset{height:117px;display:grid;place-items:center;background:var(--swatch);color:#414f64;font-size:12px}.style-card footer{padding:11px;display:flex;justify-content:space-between;align-items:baseline;gap:7px;flex-wrap:wrap}.style-card footer span{font-size:12px;color:var(--muted)}.style-card strong{color:#203eaa}
+dialog{margin:0 0 0 auto;height:100%;max-height:none;width:min(540px,100%);max-width:none;padding:24px;border:0;border-left:1px solid var(--line);box-shadow:-15px 0 45px #1725412b;color:var(--ink)}dialog::backdrop{background:#14223c52}
+.dialog-top{display:flex;justify-content:space-between;align-items:start;gap:10px}.dialog-top button{border:1px solid var(--line);background:#f8faff;border-radius:7px;padding:4px 9px}.dialog-top .note{margin-top:5px}.trend-controls{display:flex;gap:8px;margin:20px 0 12px;flex-wrap:wrap}.chart{border:1px solid var(--line);border-radius:10px;width:100%;height:270px;display:block}
+.trend-filters{display:grid;gap:12px;margin-top:15px}.compare{display:flex;flex-wrap:wrap;gap:8px}.compare label{display:flex;align-items:center;gap:4px;border:1px solid var(--line);padding:4px 6px;border-radius:6px;font-size:12px}.compare label:has(input:disabled){opacity:.5}.swatch{width:8px;height:8px;border-radius:50%;background:var(--series)}
+@media(max-width:980px){.filter-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.date-field{grid-column:1/-1;max-width:460px}.filter-grid>.primary{justify-self:start}.styles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:580px){.frame{width:calc(100% - 26px)}main{padding-top:21px}.filter-grid{grid-template-columns:1fr 1fr}.filters,.view{padding:13px 11px}.nav{padding:0 4px}.nav button{padding:12px 9px}.nav button[aria-pressed=true]::after{inset-inline:7px}.styles{grid-template-columns:repeat(2,minmax(0,1fr))}.view-head{align-items:start}.track{display:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="frame"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="brand">市场洞察</span><span class="preview">设计预览</span></div></header>
+<main class="frame">
+  <div class="hero"><h1>需求分析工作台</h1><p class="note">示意数据仅用于预览交互</p></div>
+  <form class="filters panel" id="filters">
+    <div class="filter-head"><h2>筛选条件</h2></div>
+    <div class="filter-grid">
+      <div class="field date-field"><span class="label">统计日期</span><div class="range"><input class="control" id="start" type="date" aria-label="开始日期" required><span>至</span><input class="control" id="end" type="date" aria-label="结束日期" required></div></div>
+      <label><span class="label">一级类目</span><select class="control" id="primary" required></select></label>
+      <label><span class="label">二级类目</span><select class="control" id="secondary"></select></label>
+      <label><span class="label">三级类目</span><select class="control" id="tertiary"></select></label>
+      <button class="primary">查询</button>
+    </div>
+    <div class="presets" id="presets" aria-label="日期快捷选项"></div>
+  </form>
+  <section class="workspace panel">
+    <nav class="nav" id="views" aria-label="分析视图"></nav>
+    <div class="view">
+      <div class="view-head"><h2 id="view-title"></h2><strong id="scope"></strong></div>
+      <div class="pills" id="segments" aria-label="词根归类"></div>
+      <div id="content"></div>
+      <div class="view-footer"><span class="note" id="result-count"></span><div class="pager" id="pager"><button class="ghost" id="previous">上一页</button><span class="note" id="page-label"></span><button class="ghost" id="next">下一页</button></div></div>
+    </div>
+  </section>
+</main>
+<dialog id="trend" aria-labelledby="trend-title">
+  <div class="dialog-top"><h2 id="trend-title"></h2><form method="dialog"><button aria-label="关闭趋势">关闭</button></form></div>
+  <div class="trend-filters">
+    <div class="field"><span class="label">趋势日期</span><div class="range"><input class="control" id="trend-start" type="date" aria-label="趋势开始日期"><span>至</span><input class="control" id="trend-end" type="date" aria-label="趋势结束日期"></div></div>
+    <label><span class="label">趋势类目</span><select class="control" id="trend-category"></select></label>
+    <div class="field"><span class="label">对比词（最多 3 个）</span><div class="compare" id="trend-terms"></div></div>
+  </div>
+  <div class="trend-controls" id="trend-metrics" aria-label="趋势指标"></div>
+  <canvas class="chart" id="chart" role="img" aria-label="搜索指数趋势示意图"></canvas>
+</dialog>
+<script type="module">
+const byId=id=>document.getElementById(id);
+const catalog={
+  '3C 数码配件':{'手机配件':['保护配件','支架配件'],'充电配件':['充电器','连接线']},
+  '居家日用':{'日常清洁':['清洁工具','消耗用品'],'家居收纳':['桌面收纳','衣物收纳']},
+  '宠物用品':{'猫用品':['清洁用品','互动玩具'],'狗用品':['出行用品','喂食用品']},
+};
+const words={
+  '3C 数码配件':['保护壳','桌面支架','快充头','数据线','便携电源','平板支架','收纳包','镜头盖'],
+  '居家日用':['清洁手套','织物刷','抽屉收纳','挂钩','纸巾盒','防尘罩','门垫','玻璃刷'],
+  '宠物用品':['猫砂铲','逗猫棒','外出包','宠物梳','喂食碗','饮水器','狗狗牵引绳','磨牙玩具'],
+};
+const segments=['全部','人群','场景','风格','品类','属性','功能','品牌','定制','其他'];
+const segmentWords=['','学生 通勤族 儿童 送礼人群 养宠家庭', '通勤 旅行 居家 办公 户外', '简约 复古 清新 拼色 软萌','配件 耗材 套装 工具 用品','小号 大号 透明 软质 轻量','便携 易清洁 可折叠 防滑 耐磨','示意品牌A 示意品牌B 示意品牌C','刻字 图案 专属配色','新品 入门款 组合装'];
+const viewNames={roots:'词根需求',keywords:'关键词',products:'商品列表',styles:'商品款式'};
+const presetNames=['昨日','前天','本周','本月','今年'];
+const anchor=new Date(2026,10,27);
+const pageSize=6;
+const trendColors=['#3357de','#008260','#a14883'];
+let applied, view='roots', segment=0, page=1, activeMetric=0, trendItem, comparisons=[];
+const dateText=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map((n,i)=>String(n).padStart(i?2:4,'0')).join('-');
+function shift(date,days){const result=new Date(date);result.setDate(result.getDate()+days);return result;}
+function setOptions(select,values,placeholder){
+  select.replaceChildren();
+  if(placeholder)select.add(new Option(placeholder,''));
+  for(const value of values)select.add(new Option(value,value));
+  select.disabled=values.length===0;
+}
+function updateTertiary(){
+  setOptions(byId('tertiary'),catalog[byId('primary').value]?.[byId('secondary').value]??[],'全部三级类目');
+}
+function updateSecondary(){
+  setOptions(byId('secondary'),Object.keys(catalog[byId('primary').value]??{}),'全部二级类目');
+  updateTertiary();
+}
+function preset(index){
+  const yesterday=shift(anchor,-1);
+  const start=[yesterday,shift(anchor,-2),shift(yesterday,-((yesterday.getDay()+6)%7)),new Date(yesterday.getFullYear(),yesterday.getMonth(),1),new Date(yesterday.getFullYear(),0,1)][index];
+  byId('start').value=dateText(start);
+  byId('end').value=dateText(index===1?start:yesterday);
+  for(const b of byId('presets').children)b.setAttribute('aria-pressed',String(Number(b.value)===index));
+}
+function createButton(label,className,value,run){
+  const button=document.createElement('button');
+  button.type='button';button.className=className;button.value=value;button.textContent=label;
+  button.addEventListener('click',run);return button;
+}
+function indexed(n){return n>=10000?(n/10000).toFixed(2)+' 万':n.toLocaleString('zh-CN');}
+function percent(n){return (n>0?'+':'')+n.toFixed(2)+'%';}
+function scope(){return [applied.primary,applied.secondary,applied.tertiary].filter(Boolean).join(' / ');}
+function dateScope(){return applied.start===applied.end?applied.start:applied.start+' 至 '+applied.end;}
+function sampleRows(){
+  const base=words[applied.primary];
+  const names=view==='roots'&&segment?segmentWords[segment].split(' '):base;
+  const factor=1+((Number(applied.start.slice(-2))+Number(applied.end.slice(-2))+applied.secondary.length*3+applied.tertiary.length)%11)/18;
+  return names.map((name,i)=>{
+    const search=Math.round((164300-i*16930)*factor*(view==='keywords'?.58:1));
+    const change=[6.8,-2.35,1.9,-8.6,4.1,-1.25,3.06,2.4][i];
+    return {name,search,change,click:Math.round(search*.62),pay:Math.round(search*.073),amount:Math.round(search*.51),quantity:Math.round(search*.009),price:56+i*3};
+  });
+}
+function cell(row,text,className){
+  const element=row.insertCell();element.textContent=text;if(className)element.className=className;return element;
+}
+function delta(row,n){cell(row,percent(n),'num '+(n>0?'up':'down'));}
+function trendButton(row,item){cell(row,'').append(createButton('查看','action',item.name,()=>openTrend(item)));}
+function tableHeader(table,labels,groups){
+  const head=table.createTHead();
+  if(groups){
+    const row=head.insertRow();row.className='group';
+    for(const [label,span] of groups){const th=document.createElement('th');th.scope='colgroup';th.colSpan=span;th.textContent=label;row.append(th);}
+  }
+  const row=head.insertRow();
+  for(const label of labels){
+    const th=document.createElement('th');th.scope='col';th.textContent=label;
+    if(/指数|成交量|成交额|件单价|环比|率/.test(label))th.className='num';
+    row.append(th);
+  }
+}
+function renderTable(rows,firstIndex,maximum){
+  const wrap=document.createElement('div');wrap.className='table-scroll';
+  const table=document.createElement('table');
+  table.setAttribute('aria-label',viewNames[view]);
+  if(view==='roots')tableHeader(table,['排名','词根','搜索指数','环比','趋势']);
+  if(view==='keywords')tableHeader(table,['关键词','趋势','搜索指数','环比','点击指数','环比','点击率','支付指数','环比','支付转化率'],[['关键词',2],['搜索',2],['点击',3],['转化',3]]);
+  if(view==='products')tableHeader(table,['统计日期','商品名称','商品 ID','店铺类型','店铺标题','品牌','总成交额','成交额环比','总成交量','成交量环比','件单价','单价环比'],[['基础信息',6],['成交额',2],['成交量',2],['件单价',2]]);
+  const body=table.createTBody();
+  rows.forEach((item,index)=>{
+    const i=firstIndex+index;
+    const row=body.insertRow();
+    if(view==='roots'){
+      cell(row,i+1,'rank');cell(row,item.name,'term');
+      const metric=cell(row,'','num'), figure=document.createElement('div');
+      figure.className='bar-value';
+      const value=document.createElement('span');value.textContent=indexed(item.search);
+      const track=document.createElement('span');track.className='track';track.setAttribute('aria-hidden','true');
+      const bar=document.createElement('span');bar.className='bar';bar.style.width=(item.search/maximum*100)+'%';
+      track.append(bar);figure.append(track,value);metric.append(figure);
+      delta(row,item.change);trendButton(row,item);
+    }else if(view==='keywords'){
+      cell(row,item.name,'term');trendButton(row,item);
+      cell(row,indexed(item.search),'num');delta(row,item.change);
+      cell(row,indexed(item.click),'num');delta(row,item.change-1.1);cell(row,(61.5+i*1.3).toFixed(2)+'%','num');
+      cell(row,indexed(item.pay),'num');delta(row,item.change+1.3);cell(row,(9.2+i*.64).toFixed(2)+'%','num');
+    }else{
+      cell(row,dateScope());cell(row,item.name+' · 示意商品','term');cell(row,'DEMO-'+String(i+1).padStart(3,'0'));
+      cell(row,i%2?'专营店':'旗舰店');cell(row,'示意店铺 '+(i+1));cell(row,'示意品牌 '+(i%3+1));
+      cell(row,'¥'+indexed(item.amount),'num');delta(row,item.change);
+      cell(row,indexed(item.quantity),'num');delta(row,item.change-1.2);
+      cell(row,'¥'+item.price.toFixed(2),'num');delta(row,item.change*.3);
+    }
+  });
+  wrap.append(table);byId('content').replaceChildren(wrap);
+}
+function renderStyles(rows,firstIndex){
+  const grid=document.createElement('div');grid.className='styles';
+  const colors=['#eaf0ff','#eaf5f2','#f2ecfb','#f8f0e5'];
+  rows.forEach((item,index)=>{
+    const card=document.createElement('article');card.className='style-card';
+    const asset=document.createElement('div');asset.className='asset';asset.style.setProperty('--swatch',colors[index%colors.length]);asset.textContent='商品图片位';
+    const footer=document.createElement('footer'), title=document.createElement('h3'), amount=document.createElement('span'), value=document.createElement('strong');
+    title.textContent='款式 '+String(firstIndex+index+1).padStart(2,'0');
+    value.textContent=' ¥'+indexed(item.amount);amount.append('销售金额',value);
+    footer.append(title,amount);card.append(asset,footer);grid.append(card);
+  });
+  byId('content').replaceChildren(grid);
+}
+function render(){
+  const titles={roots:'词根排行',keywords:'关键词表现',products:'商品成交表现',styles:'商品款式'};
+  byId('view-title').textContent=titles[view];
+  byId('scope').textContent=scope()+' · '+dateScope();
+  byId('segments').hidden=view!=='roots';
+  for(const button of byId('views').children)button.setAttribute('aria-pressed',String(button.value===view));
+  for(const button of byId('segments').children)button.setAttribute('aria-pressed',String(Number(button.value)===segment));
+  const items=sampleRows(), pages=Math.max(1,Math.ceil(items.length/pageSize)), start=(page-1)*pageSize;
+  const selection=items.slice(start,start+pageSize);
+  if(view==='styles')renderStyles(selection,start);
+  else renderTable(selection,start,items[0].search);
+  byId('result-count').textContent='共 '+items.length+' 条';
+  byId('pager').hidden=pages<2;
+  byId('page-label').textContent=page+' / '+pages;
+  byId('previous').disabled=page===1;
+  byId('next').disabled=page===pages;
+}
+function drawTrend(){
+  const chart=byId('chart'), ctx=chart.getContext('2d'), size=chart.getBoundingClientRect(), ratio=window.devicePixelRatio||1;
+  chart.width=Math.round(size.width*ratio);chart.height=Math.round(size.height*ratio);ctx.scale(ratio,ratio);
+  const start=byId('trend-start'), end=byId('trend-end');
+  const valid=Boolean(start.value&&end.value&&start.value<=end.value);
+  end.setCustomValidity(valid?'':'请输入有效的日期区间。');
+  if(!valid)return;
+  const first=new Date(start.value+'T12:00:00'), last=new Date(end.value+'T12:00:00');
+  const span=Math.round((last-first)/86400000), steps=Math.min(span,6);
+  const days=Array.from({length:steps+1},(_,i)=>steps?Math.round(span*i/steps):0);
+  const variation=[.67,.81,.73,.92,.85,.96,1];
+  const factor=[trendItem.search,trendItem.click,trendItem.pay][activeMetric]*(1+byId('trend-category').selectedIndex*.14);
+  const left=60,right=size.width-23,top=24,bottom=size.height-37,max=factor*1.15;
+  ctx.font='11px system-ui';ctx.textBaseline='middle';
+  for(let i=0;i<=4;i++){
+    const y=top+(bottom-top)*i/4;
+    ctx.strokeStyle='#e3eaf5';ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();
+    ctx.fillStyle='#586984';ctx.textAlign='right';ctx.fillText(indexed(Math.round(max*(1-i/4))),left-8,y);
+  }
+  const position=i=>steps?left+(right-left)*i/steps:(left+right)/2;
+  days.forEach((day,i)=>{
+    if(steps>3&&i%2&&i!==steps)return;
+    ctx.fillStyle='#586984';ctx.textAlign='center';ctx.fillText(dateText(shift(first,day)).slice(5),position(i),bottom+16);
+  });
+  comparisons.forEach((_,line)=>{
+    const points=days.map((day,i)=>{
+      const value=factor*(1-line*.22)*(variation[Math.round(steps?i*6/steps:6)]+(i%3-1)*line*.045);
+      return [position(i),bottom-(bottom-top)*value/max];
+    });
+    ctx.strokeStyle=trendColors[line];ctx.lineWidth=2.5;ctx.beginPath();
+    points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();
+    ctx.fillStyle=trendColors[line];
+    points.forEach(([x,y])=>{ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fill();});
+  });
+}
+function renderComparisons(){
+  const other=words[byId('trend-category').value].filter(name=>name!==trendItem.name).slice(0,4);
+  const options=[trendItem.name,...other].map(name=>{
+    const label=document.createElement('label'), input=document.createElement('input'), dot=document.createElement('span');
+    input.type='checkbox';input.checked=comparisons.includes(name);
+    input.disabled=input.checked?comparisons.length===1:comparisons.length===3;
+    input.addEventListener('change',()=>{
+      comparisons=input.checked?[...comparisons,name]:comparisons.filter(word=>word!==name);
+      renderComparisons();updateTrend();
+    });
+    dot.className='swatch';dot.style.setProperty('--series',trendColors[comparisons.indexOf(name)]??'#dbe3ee');
+    label.append(input,dot,name);return label;
+  });
+  byId('trend-terms').replaceChildren(...options);
+}
+function openTrend(item){
+  trendItem=item;activeMetric=0;
+  byId('trend-title').textContent=item.name+' · 趋势';
+  byId('trend-end').value=applied.end;
+  byId('trend-start').value=dateText(shift(new Date(applied.end+'T12:00:00'),-6));
+  byId('trend-category').value=applied.primary;
+  comparisons=[item.name];
+  renderComparisons();
+  byId('trend').showModal();
+  updateTrend();
+}
+function updateTrend(){
+  for(const button of byId('trend-metrics').children)button.setAttribute('aria-pressed',String(Number(button.value)===activeMetric));
+  byId('chart').setAttribute('aria-label',byId('trend-metrics').children[activeMetric].textContent+'趋势示意图');
+  drawTrend();
+}
+function apply(){
+  applied={start:byId('start').value,end:byId('end').value,primary:byId('primary').value,
+    secondary:byId('secondary').value,tertiary:byId('tertiary').value};page=1;render();
+}
+setOptions(byId('primary'),Object.keys(catalog));updateSecondary();
+setOptions(byId('trend-category'),Object.keys(catalog));
+byId('trend-category').addEventListener('change',()=>{comparisons=[trendItem.name];renderComparisons();updateTrend();});
+for(const key of ['trend-start','trend-end'])byId(key).addEventListener('input',drawTrend);
+byId('primary').addEventListener('change',updateSecondary);
+byId('secondary').addEventListener('change',updateTertiary);
+for(const [i,label] of presetNames.entries())byId('presets').append(createButton(label,'ghost',i,()=>{byId('start').setCustomValidity('');preset(i);}));
+for(const [key,label] of Object.entries(viewNames))byId('views').append(createButton(label,'',key,()=>{view=key;page=1;render();}));
+for(const [i,label] of segments.entries())byId('segments').append(createButton(label,'pill',i,()=>{segment=i;page=1;render();}));
+for(const [i,label] of ['搜索指数','点击指数','支付指数'].entries())byId('trend-metrics').append(createButton(label,'pill',i,()=>{activeMetric=i;updateTrend();}));
+for(const key of ['start','end'])byId(key).addEventListener('input',()=>{
+  byId('start').setCustomValidity('');
+  for(const button of byId('presets').children)button.setAttribute('aria-pressed','false');
+});
+byId('filters').addEventListener('submit',event=>{
+  event.preventDefault();
+  const start=byId('start'), end=byId('end');
+  start.setCustomValidity(start.value>end.value?'开始日期须早于或等于结束日期。':'');
+  if(event.currentTarget.reportValidity())apply();
+});
+byId('previous').addEventListener('click',()=>{page-=1;render();});
+byId('next').addEventListener('click',()=>{page+=1;render();});
+window.addEventListener('resize',()=>{if(byId('trend').open)drawTrend();});
+preset(0);apply();
+</script>
+</body>
+</html>

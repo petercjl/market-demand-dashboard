@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>市场需求分析 · 市场洞察</title>
+<style>
+  :root { color-scheme: light; font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; color: #16243a; background: #f2f5fa; font-synthesis: none; }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  [hidden] { display: none !important; }
+  .shell { width: min(1120px, calc(100% - 64px)); margin-inline: auto; }
+  .masthead { background: #14223c; color: white; }
+  .masthead .shell { display: flex; align-items: center; height: 64px; gap: 12px; font-weight: 650; letter-spacing: .045em; }
+  .logo { width: 27px; height: 27px; display: flex; align-items: end; justify-content: center; gap: 3px; border-radius: 7px; padding: 6px; background: #5176fa; }
+  .logo i { width: 3px; height: 42%; background: white; border-radius: 1px; }
+  .logo i:nth-child(2) { height: 68%; }
+  .logo i:nth-child(3) { height: 100%; }
+  main { padding: 40px 0 52px; }
+  .heading, .section-head { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 10px; }
+  h1, h2, p { margin: 0; }
+  h1 { font-size: clamp(32px, 5vw, 46px); letter-spacing: -.045em; line-height: 1.2; }
+  h2 { font-size: 20px; letter-spacing: -.025em; }
+  .date { font-size: 13px; color: #52627b; padding: 8px 0; }
+  .date strong { margin-left: 8px; color: #263752; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .filters { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 18px; margin-top: 26px; padding: 15px 18px; background: white; border: 1px solid #e2e8f2; border-radius: 12px; }
+  .filters h2 { font-size: 14px; font-weight: 650; color: #52627b; }
+  .categories { display: flex; flex-wrap: wrap; gap: 8px; }
+  .categories button { padding: 8px 15px; border: 1px solid #e4e9f3; border-radius: 7px; background: #f5f7fc; color: #263752; font: inherit; font-size: 14px; font-weight: 550; cursor: pointer; }
+  .categories button:hover { border-color: #9aaff5; }
+  .categories button[aria-pressed="true"] { background: #294fe0; border-color: #294fe0; color: white; }
+  :is(button,a):focus-visible { outline: 2px solid #294fe0; outline-offset: 3px; }
+  .metrics { margin: 16px 0 20px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .metric { min-width: 0; margin: 0; padding: 17px 20px 19px; background: white; border: 1px solid #e2e8f2; border-radius: 12px; }
+  .metric dt { color: #53637b; font-size: 13px; }
+  .metric dd { margin: 7px 0 0; font-size: clamp(23px, 4vw, 34px); font-weight: 680; letter-spacing: -.03em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .positive { color: #0d735d; }
+  .negative { color: #aa3c4a; }
+  .ranking { background: white; border: 1px solid #e2e8f2; border-radius: 13px; overflow: hidden; }
+  .section-head { align-items: center; padding: 19px 20px 16px; }
+  table { width: 100%; border-collapse: collapse; text-align: left; table-layout: fixed; font-size: 14px; }
+  th, td { padding: 11px 12px; border-top: 1px solid #edf0f6; }
+  th:first-child, td:first-child { padding-left: 20px; }
+  th:last-child, td:last-child { padding-right: 20px; text-align: right; }
+  th { background: #f8faff; color: #53637b; font-size: 12px; font-weight: 620; }
+  td { font-variant-numeric: tabular-nums; }
+  td:first-child { color: #53637b; }
+  td:nth-child(2) { font-weight: 620; overflow-wrap: anywhere; }
+  .rank-col { width: 8%; }
+  .word-col { width: 26%; }
+  .index-col { width: 48%; }
+  .change-col { width: 18%; }
+  .index { display: grid; align-items: center; grid-template-columns: minmax(65px, 85px) minmax(16px, 1fr); gap: 8px; }
+  .track { height: 7px; min-width: 0; border-radius: 8px; background: #eef2fe; }
+  .bar { display: block; width: var(--size); height: 100%; border-radius: inherit; background: #4970ee; }
+  @media (max-width: 600px) {
+    .shell { width: calc(100% - 28px); }
+    main { padding-top: 28px; }
+    .filters { margin-top: 18px; }
+    .metrics { gap: 7px; }
+    .metric { padding: 12px 9px; }
+    .metric dt { font-size: 12px; }
+    .metric dd { font-size: 21px; }
+    .rank-col { width: 12%; }
+    .word-col { width: 29%; }
+    .index-col { width: 36%; }
+    .change-col { width: 23%; }
+    .index { grid-template-columns: 1fr; gap: 5px; }
+    th, td { padding: 9px 6px; }
+    th:first-child, td:first-child { padding-left: 9px; }
+    th:last-child, td:last-child { padding-right: 9px; }
+  }
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="shell"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>市场洞察</div>
+</header>
+<main class="shell">
+  <div class="heading">
+    <h1>市场需求分析</h1>
+    <p class="date" id="date" hidden>统计日期<strong id="date-value"></strong></p>
+  </div>
+  <section class="filters" id="filters" aria-labelledby="category-label" hidden>
+    <h2 id="category-label">一级类目</h2>
+    <div class="categories" id="categories" role="group" aria-labelledby="category-label"></div>
+  </section>
+  <div id="results" hidden>
+    <section class="metrics" aria-label="榜首搜索词">
+      <dl class="metric"><dt>榜首搜索词</dt><dd id="word"></dd></dl>
+      <dl class="metric"><dt>榜首搜索指数</dt><dd id="searchIndex"></dd></dl>
+      <dl class="metric"><dt>榜首环比</dt><dd id="change"></dd></dl>
+    </section>
+    <section class="ranking" aria-labelledby="ranking-label">
+      <div class="section-head"><h2 id="ranking-label">搜索词排行</h2></div>
+      <table>
+        <colgroup><col class="rank-col"><col class="word-col"><col class="index-col"><col class="change-col"></colgroup>
+        <thead><tr><th scope="col">排名</th><th scope="col">搜索词</th><th scope="col">搜索指数</th><th scope="col">环比变化</th></tr></thead>
+        <tbody id="ranking-rows"></tbody>
+      </table>
+    </section>
+  </div>
+</main>
+<script type="module">
+  const byId = id => document.getElementById(id);
+  const categoryButtons = byId('categories');
+  const results = byId('results');
+  const tbody = byId('ranking-rows');
+  let currentRequest;
+
+  async function getJSON(path, signal) {
+    const response = await fetch(path, { signal, cache: 'no-store' });
+    return response.ok ? response.json() : null;
+  }
+
+  function changeClass(value) {
+    const number = Number.parseFloat(value);
+    return number > 0 ? 'positive' : number < 0 ? 'negative' : '';
+  }
+
+  function formatDate(value) {
+    const dates = value?.split(/\s*~\s*/) ?? [];
+    return dates[0] === dates[1] ? dates[0] : dates.join(' 至 ');
+  }
+
+  function renderRows(rows) {
+    const max = Math.max(0, ...rows.map(row => Number(row.indexValue) || 0));
+    const entries = rows.map((row, index) => {
+      const item = document.createElement('tr');
+      item.insertCell().textContent = index + 1;
+      item.insertCell().textContent = row.word;
+      const column = item.insertCell();
+      const figure = document.createElement('div');
+      figure.className = 'index';
+      const value = document.createElement('span');
+      value.textContent = row.searchIndex ?? '—';
+      const track = document.createElement('span');
+      track.className = 'track';
+      track.setAttribute('aria-hidden', 'true');
+      const bar = document.createElement('span');
+      const ratio = max > 0 ? Math.max(0, Math.min(100, (Number(row.indexValue) || 0) / max * 100)) : 0;
+      bar.className = 'bar';
+      bar.style.setProperty('--size', ratio + '%');
+      track.append(bar);
+      figure.append(value, track);
+      column.append(figure);
+      const change = item.insertCell();
+      change.textContent = row.change ?? '—';
+      change.className = changeClass(row.change);
+      return item;
+    });
+    tbody.replaceChildren(...entries);
+  }
+
+  function display({ rows, dateRange }) {
+    const first = rows[0];
+    for (const key of ['word', 'searchIndex', 'change']) byId(key).textContent = first?.[key] ?? '—';
+    byId('change').className = changeClass(first?.change);
+    byId('date-value').textContent = formatDate(dateRange) ?? '';
+    byId('date').hidden = !dateRange;
+    renderRows(rows);
+    results.hidden = false;
+  }
+
+  async function selectCategory(id) {
+    currentRequest?.abort();
+    const request = new AbortController();
+    currentRequest = request;
+    for (const button of categoryButtons.children) button.setAttribute('aria-pressed', String(button.value === id));
+    byId('date').hidden = true;
+    results.hidden = true;
+    const data = await getJSON('/api/v1/demand/sample?' + new URLSearchParams({ category: id }), request.signal)
+      .catch(() => null);
+    if (currentRequest === request && data?.rows?.length) display(data);
+  }
+
+  const categories = await getJSON('/api/v1/demand/categories').catch(() => null);
+  if (categories?.length) {
+    for (const { id, label } of categories) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.value = id;
+      button.textContent = label;
+      button.setAttribute('aria-pressed', 'false');
+      button.addEventListener('click', () => selectCategory(id));
+      categoryButtons.append(button);
+    }
+    byId('filters').hidden = false;
+    selectCategory(categories[0].id);
+  }
+</script>
+</body>
+</html>
