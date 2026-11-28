@@ -164,6 +164,9 @@ table{width:100%;border-collapse:separate;border-spacing:0;text-align:left;min-w
       <button class="collapse" type="button" aria-expanded="true" aria-controls="products-body">折叠</button>
     </div>
     <div class="pane-body" id="products-body">
+      <div class="term-tools" id="products-tools" hidden>
+        <input class="control" id="products-search" type="search" placeholder="搜索商品 ID、标题或店铺名称" aria-label="搜索商品 ID、标题或店铺名称" maxlength="150">
+      </div>
       <div class="pane-results" id="products-results" hidden>
         <div class="table-scroll" id="product-list-view" tabindex="0" role="region" aria-label="商品成交列表滚动区域"><table class="detail-table products-table" aria-label="商品成交列表">
           <thead><tr><th scope="col" class="product-column">商品</th><th scope="col">店铺</th><th scope="col" class="num">成交额</th><th scope="col" class="num">成交量</th><th scope="col" class="num">件单价</th><th scope="col">统计日期</th><th scope="col" class="num">成交额环比</th><th scope="col" class="num">成交量环比</th><th scope="col" class="num">单价环比</th></tr></thead>

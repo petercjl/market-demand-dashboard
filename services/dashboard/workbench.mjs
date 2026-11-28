@@ -18,12 +18,14 @@ const productTable = { page: 1, galleryPage: 1 };
 const tables = new Map([['keywords', { page: 1 }], ['products', productTable]]);
 const productModes = [...$('product-modes').querySelectorAll('[data-product-mode]')];
 const productGallery = $('product-gallery-view');
+const productSearch = $('products-search');
 const productFields = [
   ['store', '店铺'], ['sales', '成交额'], ['quantity', '成交量'], ['price', '件单价'],
   ['statDate', '统计日期'], ['salesChange', '成交额环比'],
   ['quantityChange', '成交量环比'], ['priceChange', '单价环比'],
 ];
 let productMode = 'list';
+let productSearchTimer;
 const termFilters = new Map(['roots', 'keywords'].map(kind => [kind, {
   search: $(kind + '-search'), clear: $(kind + '-clear'), selected: new Set(),
 }]));
@@ -563,12 +565,27 @@ for (const control of productModes) {
 }
 $('product-gallery-retry').addEventListener('click', () => void queryTable('products'));
 
+function searchProducts() {
+  clearTimeout(productSearchTimer);
+  productTable.page = productTable.galleryPage = 1;
+  void queryTable('products');
+}
+
+productSearch.addEventListener('input', event => {
+  clearTimeout(productSearchTimer);
+  if (!event.isComposing) productSearchTimer = setTimeout(searchProducts, 250);
+});
+productSearch.addEventListener('keydown', event => {
+  if (event.key === 'Enter' && !event.isComposing) searchProducts();
+});
+
 async function queryTable(kind) {
   const state = tables.get(kind);
   state.request?.abort();
   const pageKey = tablePageKey(kind);
   const showGallery = pageKey === 'galleryPage';
   if (kind === 'products') {
+    clearTimeout(productSearchTimer);
     productGallery.hidden = !showGallery;
     productGallery.replaceChildren();
     $('product-list-view').hidden = showGallery;
@@ -577,6 +594,7 @@ async function queryTable(kind) {
   $(kind + '-results').hidden = true;
   $(kind + '-empty').hidden = true;
   const dates = range();
+  if (kind === 'products') $('products-tools').hidden = !dates || !path.length;
   if (!dates || !path.length) return;
   const request = new AbortController();
   state.request = request;
@@ -585,7 +603,7 @@ async function queryTable(kind) {
   params.set('pageSize', showGallery ? galleryPageSize : pageSize);
   const terms = kind === 'products' && keywordTerms.size ? keywordTerms : rootTerms;
   for (const term of terms) params.append('term', term);
-  const searchText = kind === 'keywords' ? termFilters.get(kind).search.value.trim() : '';
+  const searchText = (kind === 'products' ? productSearch : termFilters.get(kind).search).value.trim();
   if (searchText) params.set('search', searchText);
   const data = await readJSON(kind, params, request.signal);
   if (state.request !== request || request.signal.aborted) return;

@@ -109,11 +109,20 @@ export function tableRequest(template, kind, selection) {
     });
     dynamic.find(parameter => parameter.name === '日期').defaultValueList = dates;
   }
-  const filters = [selection.terms ?? [], selection.search ? [selection.search] : []].filter(values => values.length);
-  if (filters.length) {
-    const field = config.FIELD.fieldConfigList.find(item =>
-      item.aliasName === (kind === 'products' ? '商品名称' : '关键词'));
-    const queryList = filters.map(values => containsCondition(field.collectionFieldId, values));
+  const fieldId = alias => config.FIELD.fieldConfigList.find(item => item.aliasName === alias).collectionFieldId;
+  const field = fieldId(kind === 'products' ? '商品名称' : '关键词');
+  const queryList = [];
+  if (selection.terms?.length) queryList.push(containsCondition(field, selection.terms));
+  if (selection.search) {
+    if (kind === 'products') {
+      const fields = [field, fieldId('商品ID'), fieldId('店铺标题')];
+      queryList.push({
+        fieldId: field, andCondition: false,
+        conditionItems: fields.map(id => containsCondition(id, [selection.search]).conditionItems[0]),
+      });
+    } else queryList.push(containsCondition(field, [selection.search]));
+  }
+  if (queryList.length) {
     if (config.QUERY_CONDITION) config.QUERY_CONDITION.queryConfigList[0].queryList.push(...queryList);
     else body.cardDataConfigList.push({
       type: 'QUERY_CONDITION',
