@@ -377,10 +377,15 @@ function productPicture(row, lazy) {
   const picture = document.createElement('span');
   picture.className = 'product-picture';
   const fallback = document.createElement('span');
+  fallback.className = 'product-picture-fallback';
   fallback.textContent = '暂无图片';
   fallback.setAttribute('aria-hidden', 'true');
   picture.append(fallback);
-  if (row.imageUrl) picture.append(productImage(row, '', lazy));
+  if (row.imageUrl) {
+    const image = productImage(row, '', lazy);
+    image.addEventListener('load', () => { picture.dataset.loaded = ''; }, { once: true });
+    picture.append(image);
+  }
   return picture;
 }
 
