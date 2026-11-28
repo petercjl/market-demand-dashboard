@@ -118,7 +118,7 @@ export function tableRequest(template, kind, selection) {
       const fields = [field, fieldId('商品ID'), fieldId('店铺标题')];
       queryList.push({
         fieldId: field, andCondition: false,
-        conditionItems: fields.map(id => containsCondition(id, [selection.search]).conditionItems[0]),
+        conditionItems: fields.map(fieldId => ({ fieldId, queryConditionType: 'CONTAINS', keys: [selection.search] })),
       });
     } else queryList.push(containsCondition(field, [selection.search]));
   }

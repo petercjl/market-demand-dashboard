@@ -567,13 +567,14 @@ $('product-gallery-retry').addEventListener('click', () => void queryTable('prod
 
 function searchProducts() {
   clearTimeout(productSearchTimer);
-  productTable.page = productTable.galleryPage = 1;
   void queryTable('products');
 }
 
 productSearch.addEventListener('input', event => {
   clearTimeout(productSearchTimer);
-  if (!event.isComposing) productSearchTimer = setTimeout(searchProducts, 250);
+  if (event.isComposing) return;
+  productTable.page = productTable.galleryPage = 1;
+  productSearchTimer = setTimeout(searchProducts, 250);
 });
 productSearch.addEventListener('keydown', event => {
   if (event.key === 'Enter' && !event.isComposing) searchProducts();
