@@ -34,6 +34,7 @@ table{width:100%;border-collapse:collapse;text-align:left;min-width:185px}th,td{
 .index{display:flex;align-items:center;justify-content:end;gap:7px;white-space:nowrap}.track{display:none;width:clamp(36px,8vw,140px);height:6px;border-radius:8px;background:#e9eefc;overflow:hidden}.bar{display:block;height:100%;background:#5377ef;border-radius:inherit}.roots-body{container-type:inline-size}
 @container (min-width:350px){.track{display:block}th,td{padding-inline:9px}}
 .table-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;color:var(--muted);font-size:13px}.paging{display:flex;align-items:center;gap:8px}
+.detail-table th,.detail-table td{padding-inline:9px}.detail-table th{white-space:nowrap}.detail-table td:first-child{min-width:100px}.detail-table .product-cell{min-width:210px}.product-name{display:flex;align-items:center;gap:9px;line-height:1.4}.product-name a{color:#2846bb;text-decoration:none}.product-name a:hover{text-decoration:underline}.product-image{height:38px;width:38px;object-fit:cover;border-radius:6px;background:#f0f4fb;flex:none}.product-id{display:block;margin-top:3px;font-size:11px;color:var(--muted)}
 @media(min-width:851px) and (min-height:600px){main{height:calc(100dvh - 60px)}}
 @media(max-width:850px){.board{display:flex;flex-direction:column;gap:9px;min-height:0}.divider{display:none!important}.pane-body{max-height:65vh}.pane[data-collapsed=true] .pane-head{flex-direction:row;justify-content:space-between;padding:12px}.pane[data-collapsed=true] h2{writing-mode:horizontal-tb}.pane[data-collapsed=true] .collapse{order:0}}
 @media(max-width:690px){.frame{width:calc(100% - 20px)}main{padding-top:17px}.filter-grid{grid-template-columns:minmax(0,1fr);gap:11px}.filters{padding:13px 11px}.menu{left:10px;right:10px}.column h3{padding-inline:7px}.option{padding:7px 5px}}
@@ -96,12 +97,32 @@ table{width:100%;border-collapse:collapse;text-align:left;min-width:185px}th,td{
   <div class="divider" tabindex="0" role="separator" aria-orientation="vertical" aria-label="调整词根列宽" aria-valuemin="0" aria-valuemax="100" aria-valuenow="18"></div>
   <section class="pane panel" id="keywords-pane" aria-labelledby="keywords-heading">
     <div class="pane-head"><h2 id="keywords-heading">搜索词</h2><button class="collapse" type="button" aria-expanded="true" aria-controls="keywords-body">折叠</button></div>
-    <div class="pane-body" id="keywords-body"></div>
+    <div class="pane-body" id="keywords-body">
+      <div id="keywords-results" hidden>
+        <div class="table-scroll"><table class="detail-table" aria-label="搜索词列表">
+          <thead><tr><th scope="col">搜索词</th><th scope="col" class="num">搜索指数</th><th scope="col" class="num">点击指数</th><th scope="col" class="num">支付指数</th><th scope="col" class="num">点击率</th><th scope="col" class="num">支付转化率</th><th scope="col" class="num">搜索环比</th><th scope="col" class="num">点击环比</th><th scope="col" class="num">支付环比</th></tr></thead>
+          <tbody id="keywords-rows"></tbody>
+        </table></div>
+        <div class="table-footer"><span id="keywords-result-count"></span><div class="paging" id="keywords-paging">
+          <button type="button" id="keywords-previous">上一页</button><span id="keywords-page-label"></span><button type="button" id="keywords-next">下一页</button>
+        </div></div>
+      </div>
+    </div>
   </section>
   <div class="divider" tabindex="0" role="separator" aria-orientation="vertical" aria-label="调整搜索词列宽" aria-valuemin="0" aria-valuemax="100" aria-valuenow="33"></div>
   <section class="pane panel" id="products-pane" aria-labelledby="products-heading">
     <div class="pane-head"><h2 id="products-heading">商品列表</h2><button class="collapse" type="button" aria-expanded="true" aria-controls="products-body">折叠</button></div>
-    <div class="pane-body" id="products-body"></div>
+    <div class="pane-body" id="products-body">
+      <div id="products-results" hidden>
+        <div class="table-scroll"><table class="detail-table" aria-label="商品成交列表">
+          <thead><tr><th scope="col">商品</th><th scope="col">店铺</th><th scope="col" class="num">成交额</th><th scope="col" class="num">成交量</th><th scope="col" class="num">件单价</th><th scope="col">统计日期</th><th scope="col" class="num">成交额环比</th><th scope="col" class="num">成交量环比</th><th scope="col" class="num">单价环比</th></tr></thead>
+          <tbody id="products-rows"></tbody>
+        </table></div>
+        <div class="table-footer"><span id="products-result-count"></span><div class="paging" id="products-paging">
+          <button type="button" id="products-previous">上一页</button><span id="products-page-label"></span><button type="button" id="products-next">下一页</button>
+        </div></div>
+      </div>
+    </div>
   </section>
   </div>
 </main>

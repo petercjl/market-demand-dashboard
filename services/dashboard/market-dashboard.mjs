@@ -15,6 +15,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('MARKET
 const dataPaths = new Set([
   '/api/v1/demand/categories', '/api/v1/demand/sample',
   '/api/v1/demand/options', '/api/v1/demand/word-roots',
+  '/api/v1/demand/keywords', '/api/v1/demand/products',
 ]);
 const http = createServer((request, response) => {
   if (request.method !== 'GET') {
@@ -31,7 +32,7 @@ const http = createServer((request, response) => {
     response.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store',
-      'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'",
+      'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src https:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'",
     }).end(html);
     return;
   }

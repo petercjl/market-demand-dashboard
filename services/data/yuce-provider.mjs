@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { homedir, platform } from 'node:os';
 import { join } from 'node:path';
 import { categoryRequest, isDate, wordRootRequest } from './demand-filters.mjs';
+import { tableRequest, tableRows, tableTemplate } from './report-tables.mjs';
 
 const origin = 'https://hq.yucekj.com';
 const configHome = process.env.XDG_CONFIG_HOME || join(homedir(), '.config');
@@ -147,14 +148,14 @@ export function createYuceProvider(state) {
       URL.canParse(target.url) && new URL(target.url).origin === origin);
   }
 
-  async function query(endpoint, body, kind) {
+  async function query(endpoint, body, kind, appVersion = config.appVersion) {
     const page = await selectPage();
     if (!page || new URL(page.url).hash.startsWith('#/login')) {
       throw new YuceError('YUCE_LOGIN_REQUIRED', '请在后台完成数据源登录。');
     }
     const { sessionId } = await browser.call('Target.attachToTarget', { targetId: page.targetId, flatten: true });
     try {
-      const request = { endpoint, body, kind, appVersion: config.appVersion };
+      const request = { endpoint, body, kind, appVersion };
       const response = await browser.call('Runtime.evaluate', {
         expression: `(${fetchCard.toString()})(${JSON.stringify(request)})`,
         awaitPromise: true, returnByValue: true,
@@ -190,6 +191,12 @@ export function createYuceProvider(state) {
     let [start, end] = legacyDate?.split(/\s*~\s*/) ?? [];
     if (!isDate(start) || !isDate(end)) start = end = (await dateBounds()).maxDate;
     return wordRoots({ start, end, path: [sourceCategory], group: 'all', page: 1, pageSize: 8 });
+  }
+
+  async function table(kind, selection) {
+    const template = await tableTemplate(kind);
+    const rows = await query(template.path, tableRequest(template, kind, selection), 'table', template.appVersion);
+    return tableRows(template, kind, rows, selection);
   }
 
   async function dateBounds() {
@@ -258,5 +265,5 @@ export function createYuceProvider(state) {
       await browser.call('Target.detachFromTarget', { sessionId }).catch(() => {});
     }
   }
-  return { sample: requestSample, categories, dateBounds, wordRoots, login, child: browser.child };
+  return { sample: requestSample, categories, dateBounds, wordRoots, table, login, child: browser.child };
 }

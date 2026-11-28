@@ -25,6 +25,8 @@ const routes = new Map([
   ['/api/v1/demand/categories', categoryOptions],
   ['/api/v1/demand/options', demandOptions],
   ['/api/v1/demand/word-roots', demandWordRoots],
+  ['/api/v1/demand/keywords', url => demandTable(url, 'keywords')],
+  ['/api/v1/demand/products', url => demandTable(url, 'products')],
   ['/api/v1/demand/sample', demandSample],
 ]);
 let loggingIn = false;
@@ -74,6 +76,18 @@ async function demandWordRoots(url) {
       !Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100) invalid('分页或词根分组无效。');
   return whileSignedIn(() => yuce.wordRoots({ ...selection, group, page, pageSize }), {
     rows: [], total: null, page, pageSize, dateRange: null, fetchedAt: null,
+  });
+}
+
+async function demandTable(url, kind) {
+  const selection = selectionFrom(url, 3);
+  if (!selection.path.length) invalid('请选择一级类目。');
+  const page = Number(url.searchParams.get('page') ?? '1');
+  const pageSize = Number(url.searchParams.get('pageSize') ?? '20');
+  if (!Number.isInteger(page) || page < 1 || page > 10000 ||
+      !Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100) invalid('分页无效。');
+  return whileSignedIn(() => yuce.table(kind, { ...selection, page, pageSize }), {
+    rows: [], total: null, page, pageSize, fetchedAt: null,
   });
 }
 

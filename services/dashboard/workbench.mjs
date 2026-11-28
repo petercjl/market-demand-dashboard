@@ -12,6 +12,7 @@ const storageKey = 'market-insights.category-favorites.v1';
 const catalog = new Map();
 const presetNames = ['昨日', '前天', '本周', '本月', '今年'];
 const dateInputs = [$('start'), $('end')];
+const tables = new Map([['keywords', { page: 1 }], ['products', { page: 1 }]]);
 let bounds, path = [], lists = [[], [], []], group = 'all', page = 1;
 let menuRevision = 0;
 let resultsRequest;
@@ -109,10 +110,9 @@ function selectPath(selection, close = false) {
   if (!same) {
     lists = lists.map((items, level) => pathKey(path.slice(0, level)) === pathKey(selection.slice(0, level)) ? items : []);
     path = selection;
-    page = 1;
     renderSelection();
     renderMenu();
-    void queryRoots();
+    refreshResults();
     void refreshCatalog();
   }
   if (close) closeMenu(true);
@@ -194,8 +194,7 @@ async function refreshCatalog() {
   }
   if (pathKey(selected) !== pathKey(path)) {
     path = selected;
-    page = 1;
-    void queryRoots();
+    refreshResults();
   }
   renderSelection();
   if (!root.length) closeMenu();
@@ -210,7 +209,7 @@ function hideResults() {
 function cell(row, value, className = '') {
   const element = row.insertCell();
   element.className = className;
-  element.textContent = value ?? '—';
+  element.textContent = value === '' || value == null ? '—' : value;
   return element;
 }
 
@@ -239,17 +238,98 @@ function renderRows(data, dates, selection) {
     return entry;
   }));
 
-  const hasTotal = Number.isInteger(data.total);
-  const last = hasTotal ? Math.max(1, Math.ceil(data.total / data.pageSize)) : null;
-  $('result-count').textContent = hasTotal ? '共 ' + data.total.toLocaleString('zh-CN') + ' 条' : '';
-  $('page-label').textContent = last ? data.page + ' / ' + last : '第 ' + data.page + ' 页';
-  $('previous').disabled = data.page <= 1;
-  $('next').disabled = last ? data.page >= last : data.rows.length < data.pageSize;
-  $('paging').hidden = data.page === 1 && $('next').disabled;
+  renderPaging('', data);
   const date = dates.start === dates.end ? dates.start : dates.start + ' 至 ' + dates.end;
   $('scope').textContent = selection.join(' › ') + ' · ' + date;
   $('scope').hidden = false;
   $('results').hidden = false;
+}
+
+function renderPaging(prefix, data) {
+  const hasTotal = Number.isInteger(data.total);
+  const last = hasTotal ? Math.max(1, Math.ceil(data.total / data.pageSize)) : null;
+  $(prefix + 'result-count').textContent = hasTotal ? '共 ' + data.total.toLocaleString('zh-CN') + ' 条' : '';
+  $(prefix + 'page-label').textContent = last ? data.page + ' / ' + last : '第 ' + data.page + ' 页';
+  $(prefix + 'previous').disabled = data.page <= 1;
+  const next = $(prefix + 'next');
+  next.disabled = last ? data.page >= last : data.rows.length < data.pageSize;
+  $(prefix + 'paging').hidden = data.page === 1 && next.disabled;
+}
+
+function renderProduct(entry, row) {
+  const product = entry.insertCell();
+  product.className = 'product-cell';
+  const line = document.createElement('div');
+  line.className = 'product-name';
+  if (row.imageUrl) {
+    const image = document.createElement('img');
+    image.className = 'product-image';
+    image.alt = '';
+    image.loading = 'lazy';
+    image.referrerPolicy = 'no-referrer';
+    image.addEventListener('error', () => { image.hidden = true; });
+    image.src = row.imageUrl;
+    line.append(image);
+  }
+  const text = document.createElement('div');
+  const title = document.createElement(row.productUrl ? 'a' : 'strong');
+  title.textContent = row.name || '—';
+  if (row.productUrl) {
+    title.href = row.productUrl;
+    title.target = '_blank';
+    title.rel = 'noopener noreferrer';
+  }
+  text.append(title);
+  if (row.productId) {
+    const id = document.createElement('span');
+    id.className = 'product-id';
+    id.textContent = row.productId;
+    text.append(id);
+  }
+  line.append(text);
+  product.append(line);
+  for (const key of ['store', 'sales', 'quantity', 'price', 'statDate', 'salesChange', 'quantityChange', 'priceChange']) {
+    cell(entry, row[key], key === 'store' || key === 'statDate' ? '' : 'num');
+  }
+}
+
+function renderTable(kind, data) {
+  $(kind + '-rows').replaceChildren(...data.rows.map(row => {
+    const entry = document.createElement('tr');
+    if (kind === 'products') renderProduct(entry, row);
+    else {
+      cell(entry, row.keyword, 'term');
+      for (const key of ['searchIndex', 'clickIndex', 'paymentIndex', 'clickRate', 'paymentRate',
+        'searchChange', 'clickChange', 'paymentChange']) cell(entry, row[key], 'num');
+    }
+    return entry;
+  }));
+  renderPaging(kind + '-', data);
+  $(kind + '-results').hidden = false;
+}
+
+async function queryTable(kind) {
+  const state = tables.get(kind);
+  state.request?.abort();
+  $(kind + '-results').hidden = true;
+  const dates = range();
+  if (!dates || !path.length) return;
+  const request = new AbortController();
+  state.request = request;
+  const params = parameters(dates, path);
+  params.set('page', state.page);
+  params.set('pageSize', pageSize);
+  const data = await readJSON(kind, params, request.signal);
+  if (state.request === request && !request.signal.aborted && data?.rows?.length) renderTable(kind, data);
+}
+
+function refreshResults() {
+  page = 1;
+  void queryRoots();
+  for (const [kind, state] of tables) {
+    state.page = 1;
+    void queryTable(kind);
+  }
 }
 
 async function queryRoots() {
@@ -276,8 +356,7 @@ function datesChanged() {
   lists = [[], [], []];
   renderMenu();
   categoryTrigger.disabled = true;
-  page = 1;
-  void queryRoots();
+  refreshResults();
   void refreshCatalog();
 }
 
@@ -362,6 +441,10 @@ document.addEventListener('keydown', event => {
 });
 $('previous').addEventListener('click', () => { page -= 1; void queryRoots(); });
 $('next').addEventListener('click', () => { page += 1; void queryRoots(); });
+for (const [kind, state] of tables) {
+  $(kind + '-previous').addEventListener('click', () => { state.page -= 1; void queryTable(kind); });
+  $(kind + '-next').addEventListener('click', () => { state.page += 1; void queryTable(kind); });
+}
 
 const options = await readJSON('options');
 for (const item of options?.groups ?? []) {

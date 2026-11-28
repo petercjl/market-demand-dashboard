@@ -11,7 +11,7 @@
 
 使用 Node.js 22 或更新版本及 Bash。取数服务还需要支持 DevTools pipe 的 Chrome 或 Chromium，以普通系统用户运行。两个服务均无 npm 依赖。
 
-1. 克隆仓库到稳定目录。准备真实的 `workbench-query-config.json`，以 `0600` 权限放入 `~/.config/market-insights/`，或在取数服务环境文件里指定其绝对路径。实际配置、登录资料和密钥由部署环境维护。
+1. 克隆仓库到稳定目录。准备真实的 `workbench-query-config.json` 和 `workbench-source-templates.json`，以 `0600` 权限放入 `~/.config/market-insights/`，或在取数服务环境文件里指定其绝对路径。实际配置、登录资料和密钥由部署环境维护。
 2. 在 Linux 上为需要运行的服务单独安装 systemd 用户单元。安装脚本会使用当前 Node.js 的绝对路径。使用其他 Node.js 路径时通过 `NODE_BIN` 指定。
 
    ```sh
@@ -24,7 +24,7 @@
    | 环境文件 | 可配置项 |
    |---|---|
    | `~/.config/market-insights/dashboard.env` | `MARKET_DASHBOARD_HOST` 默认为 `127.0.0.1`，`MARKET_DASHBOARD_PORT` 默认为 `18776`。 `MARKET_API_SOCKET` 默认为状态目录下 `business-api/api.sock` |
-   | `~/.config/market-insights/data.env` | `WORKBENCH_QUERY_CONFIG` 指定报表配置；`MARKET_CHROME_BIN` 指定浏览器；`MARKET_CHROME_MODE` 可设为 `headless` 或 `windowed`；`BUSINESS_API_STATE` 和 `BUSINESS_API_SOCKET` 可覆盖状态目录和 socket |
+   | `~/.config/market-insights/data.env` | `WORKBENCH_QUERY_CONFIG` 和 `WORKBENCH_SOURCE_TEMPLATES` 指定报表配置；`MARKET_CHROME_BIN` 指定浏览器；`MARKET_CHROME_MODE` 可设为 `headless` 或 `windowed`；`BUSINESS_API_STATE` 和 `BUSINESS_API_SOCKET` 可覆盖状态目录和 socket |
 
    配置目录遵循 `XDG_CONFIG_HOME`，状态目录遵循 `XDG_STATE_HOME`，默认为 `~/.local/state`。如果改了取数服务 socket 路径，记得同步设置看板的 `MARKET_API_SOCKET`。
 
@@ -55,4 +55,4 @@ bash deploy/market-dashboard.sh api HEAD
 - [产品需求分析-功能盘点.md](./产品需求分析-功能盘点.md) 记录功能范围。
 - [产品需求分析-接口手册.md](./产品需求分析-接口手册.md) 记录已验证的上游请求、字段映射和请求模板位置。
 
-第一期已接入日期、三级类目和词根需求。看板采用可拖宽、可折叠的词根、搜索词和商品列表三栏。
+看板采用可拖宽、可折叠的词根、搜索词和商品列表三栏。词根和搜索词按日期及类目查询，商品列表按类目查询并显示源报表的统计日期。三栏各自分页。
