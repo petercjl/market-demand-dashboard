@@ -7,8 +7,7 @@ const categoryTrigger = $('category-trigger');
 const menu = $('category-menu');
 const search = $('category-search');
 const columns = [1, 2, 3].map(level => $('level-' + level));
-const pageSize = 20;
-const productListPageSize = 50;
+const listPageSize = 50;
 const galleryPageSize = 100;
 const storageKey = 'market-insights.category-favorites.v1';
 const catalog = new Map();
@@ -595,8 +594,7 @@ async function queryTable(kind) {
   state.request = request;
   const params = parameters(dates, path);
   params.set('page', state[pageKey]);
-  const limit = kind === 'products' ? (showGallery ? galleryPageSize : productListPageSize) : pageSize;
-  params.set('pageSize', limit);
+  params.set('pageSize', showGallery ? galleryPageSize : listPageSize);
   const terms = kind === 'products' && keywordTerms.size ? keywordTerms : rootTerms;
   for (const term of terms) params.append('term', term);
   const searchText = (kind === 'products' ? productSearch : termFilters.get(kind).search).value.trim();
@@ -640,7 +638,7 @@ async function queryRoots() {
   resultsRequest = request;
   const params = parameters(dates, selection);
   params.set('page', page);
-  params.set('pageSize', pageSize);
+  params.set('pageSize', listPageSize);
   const searchText = termFilters.get('roots').search.value.trim();
   if (searchText) params.set('search', searchText);
   const data = await readJSON('word-roots', params, request.signal);
