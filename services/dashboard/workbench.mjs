@@ -446,10 +446,8 @@ function renderProduct(entry, row) {
 
 function galleryCard(row) {
   const card = button('', 'product-card', () => openProductDetail(row));
-  const title = document.createElement('span');
-  title.className = 'product-card-title';
-  title.textContent = row.name || '未命名商品';
-  card.append(productPicture(row), title);
+  card.setAttribute('aria-label', row.name ? '查看商品详情：' + row.name : '查看商品详情');
+  card.append(productPicture(row));
   return card;
 }
 
