@@ -15,12 +15,18 @@ const presetNames = ['昨日', '前天', '本周', '本月', '今年'];
 const dateInputs = [$('start'), $('end')];
 const tables = new Map([['keywords', { page: 1 }], ['products', { page: 1 }]]);
 const productModes = [...$('product-modes').querySelectorAll('[data-product-mode]')];
+const productGallery = $('product-gallery-view');
+const gallerySentinel = $('product-gallery-sentinel');
 const productFields = [
   ['store', '店铺'], ['sales', '成交额'], ['quantity', '成交量'], ['price', '件单价'],
   ['statDate', '统计日期'], ['salesChange', '成交额环比'],
   ['quantityChange', '成交量环比'], ['priceChange', '单价环比'],
 ];
 let productMode = 'list';
+let galleryQuery;
+const galleryObserver = new IntersectionObserver(entries => {
+  if (entries.some(entry => entry.isIntersecting)) void loadGalleryBatch();
+}, { root: productGallery, rootMargin: '0px 0px 240px' });
 const termFilters = new Map(['roots', 'keywords'].map(kind => [kind, {
   search: $(kind + '-search'), clear: $(kind + '-clear'), selected: new Set(),
 }]));
@@ -438,38 +444,68 @@ function renderProduct(entry, row) {
   }
 }
 
-function renderProductView() {
-  const rows = tables.get('products').rows ?? [];
-  const gallery = $('product-gallery-view');
-  const list = $('product-list-view');
-  const showGallery = productMode === 'gallery';
-  gallery.hidden = !showGallery;
-  list.hidden = showGallery;
-  if (showGallery) {
-    gallery.replaceChildren(...rows.map(row => {
-      const card = button('', 'product-card', () => openProductDetail(row));
-      const title = document.createElement('span');
-      title.className = 'product-card-title';
-      title.textContent = row.name || '未命名商品';
-      card.append(productPicture(row), title);
-      return card;
-    }));
-    gallery.scrollTop = 0;
-  } else {
-    $('products-rows').replaceChildren(...rows.map(row => {
-      const entry = document.createElement('tr');
-      renderProduct(entry, row);
-      return entry;
-    }));
-    list.scrollTop = 0;
+function galleryCard(row) {
+  const card = button('', 'product-card', () => openProductDetail(row));
+  const title = document.createElement('span');
+  title.className = 'product-card-title';
+  title.textContent = row.name || '未命名商品';
+  card.append(productPicture(row), title);
+  return card;
+}
+
+async function loadGalleryBatch() {
+  const current = galleryQuery;
+  if (!current || current.loading || current.done) return;
+  current.loading = true;
+  galleryObserver.disconnect();
+  const status = $('product-gallery-status');
+  const retry = $('product-gallery-retry');
+  retry.hidden = true;
+  status.textContent = '正在加载商品…';
+  current.params.set('page', current.page);
+  const data = await readJSON('products', current.params, current.request.signal);
+  if (galleryQuery !== current || current.request.signal.aborted) return;
+  current.loading = false;
+  status.textContent = '';
+  if (!data) {
+    if (current.page > 1) {
+      status.textContent = '商品暂时无法加载';
+      retry.hidden = false;
+    }
+    return;
   }
+  if (!data.fetchedAt) {
+    current.done = true;
+    $('products-results').hidden = true;
+    productGallery.replaceChildren(gallerySentinel);
+    return;
+  }
+  if (current.page === 1 && !data.rows.length) {
+    current.done = true;
+    $('products-empty').hidden = !current.filtered;
+    return;
+  }
+  gallerySentinel.before(...data.rows.map(galleryCard));
+  const hasTotal = Number.isInteger(data.total);
+  $('products-result-count').textContent = hasTotal ? '共 ' + data.total.toLocaleString('zh-CN') + ' 条' : '';
+  $('products-results').hidden = false;
+  if (current.page === 1) productGallery.scrollTop = 0;
+  current.done = !data.rows.length || (hasTotal ? data.page * data.pageSize >= data.total : data.rows.length < data.pageSize);
+  gallerySentinel.hidden = current.done;
+  if (current.done) return;
+  current.page = data.page + 1;
+  galleryObserver.observe(gallerySentinel);
 }
 
 function renderTable(kind, data) {
   if (kind === 'products') {
-    tables.get(kind).rows = data.rows;
+    $('products-rows').replaceChildren(...data.rows.map(row => {
+      const entry = document.createElement('tr');
+      renderProduct(entry, row);
+      return entry;
+    }));
     $(kind + '-results').hidden = false;
-    renderProductView();
+    $('product-list-view').scrollTop = 0;
   } else {
     $(kind + '-rows').replaceChildren(...data.rows.map(row => {
       const entry = document.createElement('tr');
@@ -498,13 +534,23 @@ for (const control of productModes) {
     if (productMode === control.dataset.productMode) return;
     productMode = control.dataset.productMode;
     for (const mode of productModes) mode.setAttribute('aria-pressed', String(mode === control));
-    if (!$('products-results').hidden) renderProductView();
+    void queryTable('products');
   });
 }
+$('product-gallery-retry').addEventListener('click', () => void loadGalleryBatch());
 
 async function queryTable(kind) {
   const state = tables.get(kind);
   state.request?.abort();
+  if (kind === 'products') {
+    galleryObserver.disconnect();
+    galleryQuery = undefined;
+    const showGallery = productMode === 'gallery';
+    productGallery.hidden = !showGallery;
+    productGallery.replaceChildren(gallerySentinel);
+    $('product-list-view').hidden = showGallery;
+    $('products-paging').hidden = showGallery;
+  }
   $(kind + '-results').hidden = true;
   $(kind + '-empty').hidden = true;
   const dates = range();
@@ -518,6 +564,12 @@ async function queryTable(kind) {
   for (const term of terms) params.append('term', term);
   const searchText = kind === 'keywords' ? termFilters.get(kind).search.value.trim() : '';
   if (searchText) params.set('search', searchText);
+  if (kind === 'products' && productMode === 'gallery') {
+    gallerySentinel.hidden = false;
+    galleryQuery = { params, request, page: 1, filtered: terms.size > 0 };
+    await loadGalleryBatch();
+    return;
+  }
   const data = await readJSON(kind, params, request.signal);
   if (state.request !== request || request.signal.aborted || !data?.fetchedAt) return;
   if (data.rows.length) renderTable(kind, data);

@@ -51,6 +51,7 @@ table{width:100%;border-collapse:separate;border-spacing:0;text-align:left;min-w
 .detail-table th,.detail-table td{padding-inline:9px}.detail-table th{white-space:nowrap}.detail-table td:first-child{min-width:100px}.detail-table .product-cell{min-width:210px}.product-name{display:flex;align-items:center;gap:9px;line-height:1.4}.product-name a{color:#2846bb;text-decoration:none}.product-name a:hover{text-decoration:underline}.product-image{height:38px;width:38px;object-fit:contain;background:#f0f4fb;flex:none}.product-id{display:block;margin-top:3px;font-size:11px;color:var(--muted)}
 .product-modes{display:flex;gap:4px;margin-inline-start:auto}.product-modes .pill{padding-inline:8px;white-space:nowrap}.pane[data-collapsed=true] .product-modes{display:none}
 .product-gallery{padding:1px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,185px),1fr));grid-auto-rows:max-content;align-items:start;align-content:start;gap:10px;border:0;border-radius:0}
+.gallery-sentinel{grid-column:1/-1;min-height:1px;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--muted);font-size:12px}
 .product-card{display:block;min-width:0;padding:3px;text-align:left;background:white;border:1px solid var(--line);border-radius:9px}.product-card:hover{border-color:#8da4ef;background:#f8faff}.product-card:focus-visible{outline-offset:-2px}.product-card-title{margin:7px 6px;line-height:1.4;font-size:12px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .product-picture{display:grid;place-items:center;width:100%;background:#f3f6fb;color:var(--muted);font-size:12px}.product-picture img,.product-picture-fallback{grid-area:1/1}.product-picture img{display:block;width:100%;height:auto;object-fit:contain}.product-picture-fallback{display:grid;place-items:center;width:100%;aspect-ratio:1}.product-picture[data-loaded] .product-picture-fallback{display:none}
 .product-detail{width:min(900px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:clamp(12px,2vw,22px);border:1px solid var(--line);border-radius:13px;color:var(--ink);box-shadow:0 20px 70px #182b5040}.product-detail::backdrop{background:#162a49a0}.product-detail-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.product-detail-head .pill{font-size:18px;line-height:1}
@@ -163,7 +164,12 @@ table{width:100%;border-collapse:separate;border-spacing:0;text-align:left;min-w
           <thead><tr><th scope="col">商品</th><th scope="col">店铺</th><th scope="col" class="num">成交额</th><th scope="col" class="num">成交量</th><th scope="col" class="num">件单价</th><th scope="col">统计日期</th><th scope="col" class="num">成交额环比</th><th scope="col" class="num">成交量环比</th><th scope="col" class="num">单价环比</th></tr></thead>
           <tbody id="products-rows"></tbody>
         </table></div>
-        <div class="table-scroll product-gallery" id="product-gallery-view" tabindex="0" role="region" aria-label="商品大图滚动区域" hidden></div>
+        <div class="table-scroll product-gallery" id="product-gallery-view" tabindex="0" role="region" aria-label="商品大图滚动区域" hidden>
+          <div class="gallery-sentinel" id="product-gallery-sentinel">
+            <span id="product-gallery-status" role="status"></span>
+            <button class="pill" id="product-gallery-retry" type="button" hidden>重试</button>
+          </div>
+        </div>
         <div class="table-footer"><span id="products-result-count"></span><div class="paging" id="products-paging">
           <button type="button" id="products-previous">上一页</button><span id="products-page-label"></span><button type="button" id="products-next">下一页</button>
         </div></div>
