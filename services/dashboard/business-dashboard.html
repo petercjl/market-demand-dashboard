@@ -24,7 +24,8 @@ main{padding:9px 0 10px;display:flex;flex-direction:column;min-width:0}h1,h2,p{m
 .column h3{margin:0;padding:10px 12px;font-size:12px;color:var(--muted);background:#f8faff}.column-list,.favorite-list{overflow:auto;max-height:min(43vh,350px);min-height:90px;overscroll-behavior:contain;padding:4px}.column-list:empty{min-height:90px}
 .option{display:flex;justify-content:space-between;gap:7px;align-items:center;padding:9px;width:100%;border:0;border-radius:6px;background:white;text-align:left;font-size:13px;min-height:34px;overflow-wrap:anywhere}.option:hover{background:#f4f7ff}.option[aria-pressed=true]{color:#2745c6;background:#eaf0ff;font-weight:650}.option .arrow{flex:none;color:#5570ab}
 .favorite-list{padding:8px;min-height:65px}.favorite-empty{padding:9px;color:var(--muted);font-size:13px}
-.menu-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border-top:1px solid var(--line);background:#fafbfe}.menu-choice{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:13px}.menu-actions{display:flex;gap:6px;flex:none}.menu-confirm{background:var(--blue);color:white;border-color:var(--blue)}
+.menu-controls{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px 12px}.menu-choice{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:13px}.menu-actions{display:flex;gap:6px;justify-self:end}.menu-cancel{border-color:#cbd6e6;color:var(--ink)}.menu-cancel:hover{background:#edf2ff}.menu-confirm{background:var(--blue);color:white;border-color:var(--blue)}
+@media(max-width:540px){.menu-controls{grid-template-columns:minmax(0,1fr) auto}.menu-choice{grid-column:1/-1;grid-row:2}}
 .board{display:grid;grid-template-columns:minmax(220px,18fr) 10px minmax(230px,33fr) 10px minmax(250px,49fr);margin-top:8px;flex:1;min-height:420px;min-width:0}
 .pane{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}.pane-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;border-bottom:1px solid var(--line);min-height:49px}.pane-head h2{min-width:0}.collapse{border:1px solid var(--line);background:#f8faff;border-radius:6px;color:#3d5475;padding:4px 7px;font-size:12px;white-space:nowrap}.collapse:hover{background:var(--wash)}
 .pane-body{padding:11px;overflow:auto;flex:1;min-height:0;min-width:0;overscroll-behavior:contain}.pane[data-collapsed=true] .pane-head{flex-direction:column;justify-content:start;flex:1;padding:9px 4px;border-bottom:0}.pane[data-collapsed=true] h2{writing-mode:vertical-rl;white-space:nowrap}.pane[data-collapsed=true] .collapse{order:-1;font-size:16px;line-height:1;padding:4px}.scope{display:block;color:var(--muted);font-size:12px;margin-bottom:8px;line-height:1.4;overflow-wrap:anywhere}
@@ -65,9 +66,16 @@ table{width:100%;border-collapse:collapse;text-align:left;min-width:185px}th,td{
     <div class="menu" id="category-menu" role="dialog" aria-label="选择商品类目" hidden>
       <div class="menu-top">
         <input class="control search" id="category-search" type="search" aria-label="搜索当前类目列表" placeholder="搜索类目名称">
-        <div class="menu-tabs" aria-label="类目列表">
-          <button type="button" class="menu-tab" id="all-categories" aria-pressed="true">全部类目</button>
-          <button type="button" class="menu-tab" id="show-favorites" aria-pressed="false">我的收藏</button>
+        <div class="menu-controls">
+          <div class="menu-tabs" aria-label="类目列表">
+            <button type="button" class="menu-tab" id="all-categories" aria-pressed="true">全部类目</button>
+            <button type="button" class="menu-tab" id="show-favorites" aria-pressed="false">我的收藏</button>
+          </div>
+          <span class="menu-choice" id="category-choice"></span>
+          <div class="menu-actions">
+            <button type="button" class="menu-tab menu-cancel" id="cancel-category">取消</button>
+            <button type="button" class="menu-tab menu-confirm" id="confirm-category" disabled>确定</button>
+          </div>
         </div>
       </div>
       <div class="columns" id="columns">
@@ -76,13 +84,6 @@ table{width:100%;border-collapse:collapse;text-align:left;min-width:185px}th,td{
         <section class="column" aria-labelledby="level-3-label"><h3 id="level-3-label">三级类目</h3><div class="column-list" id="level-3"></div></section>
       </div>
       <div class="favorite-list" id="favorites" hidden></div>
-      <div class="menu-footer">
-        <span class="menu-choice" id="category-choice"></span>
-        <div class="menu-actions">
-          <button type="button" class="menu-tab" id="cancel-category">取消</button>
-          <button type="button" class="menu-tab menu-confirm" id="confirm-category" disabled>确定</button>
-        </div>
-      </div>
     </div>
   </section>
   <div class="board" id="board">
