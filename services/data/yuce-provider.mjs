@@ -1,11 +1,24 @@
 import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
+import { homedir, platform } from 'node:os';
 import { join } from 'node:path';
 import { categoryRequest, isDate, wordRootRequest } from './demand-filters.mjs';
 
 const origin = 'https://hq.yucekj.com';
-const template = JSON.parse(await readFile(new URL('./demand-template.json', import.meta.url), 'utf8'));
-const config = JSON.parse(await readFile(new URL('./workbench-query-config.json', import.meta.url), 'utf8'));
+const configHome = process.env.XDG_CONFIG_HOME || join(homedir(), '.config');
+const defaultConfig = join(configHome, 'market-insights', 'workbench-query-config.json');
+const config = JSON.parse(await readFile(process.env.WORKBENCH_QUERY_CONFIG ||
+  new URL('./workbench-query-config.json', import.meta.url), 'utf8').catch(error => {
+  if (error.code === 'ENOENT' && !process.env.WORKBENCH_QUERY_CONFIG) return readFile(defaultConfig, 'utf8');
+  throw error;
+}));
+const legacyDate = await readFile(process.env.MARKET_LEGACY_TEMPLATE ||
+  new URL('./demand-template.json', import.meta.url), 'utf8')
+  .then(data => JSON.parse(data).dateRange)
+  .catch(error => {
+    if (error.code === 'ENOENT' && !process.env.MARKET_LEGACY_TEMPLATE) return null;
+    throw error;
+  });
 
 export class YuceError extends Error {
   constructor(code, message) {
@@ -15,10 +28,15 @@ export class YuceError extends Error {
 }
 
 function launchBrowser(state) {
-  const child = spawn('/usr/bin/google-chrome', [
+  const chrome = process.env.MARKET_CHROME_BIN || (platform() === 'darwin'
+    ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
+  const mode = process.env.MARKET_CHROME_MODE || (process.env.DISPLAY ? 'windowed' : 'headless');
+  if (!['headless', 'windowed'].includes(mode)) throw new Error('MARKET_CHROME_MODE must be headless or windowed.');
+  const window = mode === 'headless' ? '--headless' : '--start-maximized';
+  const child = spawn(chrome, [
     '--remote-debugging-pipe', `--user-data-dir=${join(state, 'chrome')}`,
     '--no-first-run', '--no-default-browser-check', '--disable-sync',
-    '--password-store=basic', '--start-maximized', origin,
+    '--password-store=basic', window, origin,
   ], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
   const pending = new Map();
   let sequence = 0;
@@ -169,7 +187,8 @@ export function createYuceProvider(state) {
   }
 
   async function requestSample(sourceCategory) {
-    const [start, end] = template.dateRange.split(/\s*~\s*/);
+    let [start, end] = legacyDate?.split(/\s*~\s*/) ?? [];
+    if (!isDate(start) || !isDate(end)) start = end = (await dateBounds()).maxDate;
     return wordRoots({ start, end, path: [sourceCategory], group: 'all', page: 1, pageSize: 8 });
   }
 
@@ -199,7 +218,7 @@ export function createYuceProvider(state) {
     if (!page) throw new YuceError('LOGIN_VERIFICATION', '请在验证窗口完成登录。');
     if (!new URL(page.url).hash.startsWith('#/login')) {
       try {
-        await requestSample('3C数码配件');
+        await dateBounds();
         return;
       } catch (error) {
         if (error.code !== 'YUCE_LOGIN_REQUIRED') throw error;
@@ -227,7 +246,7 @@ export function createYuceProvider(state) {
         if (status === 'verification') throw new YuceError('LOGIN_VERIFICATION', '请在验证窗口完成安全验证。');
         if (status === 'left_form') {
           try {
-            await requestSample('3C数码配件');
+            await dateBounds();
             return;
           } catch (error) {
             if (error.code !== 'YUCE_LOGIN_REQUIRED') throw error;

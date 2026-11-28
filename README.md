@@ -1,33 +1,58 @@
 # 市场需求分析看板
 
-看板和数据服务在服务器上分别运行。看板通过只读查询接口展示类目数据，后台授权使用独立的管理员入口。
+仓库包含两个独立服务。看板服务提供页面和只读查询入口，取数服务维护浏览器会话并查询数据源。同一台服务器上的两个服务默认以同一系统用户运行，通过仅该用户可访问的 Unix socket 通信。
 
-## 仓库内容
+| 目录 | 服务 | 启动 | 重启 |
+|---|---|---|---|
+| [services/dashboard](./services/dashboard) | 市场需求分析看板 | `./services/dashboard/start.sh` | `./services/dashboard/restart.sh` |
+| [services/data](./services/data) | 取数 API 与登录会话 | `./services/data/start.sh` | `./services/data/restart.sh` |
 
-- `business-dashboard.html`、`workbench.mjs`、`pane-layout.mjs` 和 `market-dashboard.mjs` 是看板。
-- `business-api.mjs`、`demand-filters.mjs` 和 `yuce-provider.mjs` 是数据服务和上游适配。
-- [需求分析工作台-设计预览.html](./需求分析工作台-设计预览.html) 是下一版的交互设计稿。
-- [产品需求分析-功能盘点.md](./产品需求分析-功能盘点.md) 记录功能和接口规划。
-- [产品需求分析-接口手册.md](./产品需求分析-接口手册.md) 记录已验证的上游请求、字段映射和可重放模板位置。
+## 新服务器部署
 
-服务器的报表配置、浏览器资料、登录凭据和访问密钥保存在部署环境中。设计预览使用独立的示意数据。
+使用 Node.js 22 或更新版本及 Bash。取数服务还需要支持 DevTools pipe 的 Chrome 或 Chromium，以普通系统用户运行。两个服务均无 npm 依赖。
 
-第一期接入统计日期、三级类目与词根需求。日期、类目和词根分组变更会立即查询。真实报表配置保存在 API 目录中的 `workbench-query-config.json`，由部署环境单独维护。数据接口为 `/api/v1/demand/options`、`/api/v1/demand/categories` 和 `/api/v1/demand/word-roots`。类目使用重复的 `category` 参数按一级到三级排序，日期参数为 `start` 和 `end`。
+1. 克隆仓库到稳定目录。准备真实的 `workbench-query-config.json`，以 `0600` 权限放入 `~/.config/market-insights/`，或在取数服务环境文件里指定其绝对路径。实际配置、登录资料和密钥由部署环境维护。
+2. 在 Linux 上为需要运行的服务单独安装 systemd 用户单元。安装脚本会使用当前 Node.js 的绝对路径。使用其他 Node.js 路径时通过 `NODE_BIN` 指定。
 
-看板采用可拖宽、可折叠的词根、搜索词和商品列表三栏。本期搜索词和商品列表保留独立栏位，数据接口分后续阶段接入。
+   ```sh
+   ./deploy/install-service.sh data
+   ./deploy/install-service.sh dashboard
+   ```
 
-## 发布
+3. 按需要创建环境文件，然后运行表格里的启动脚本。安装会启用用户单元；需要服务器启动后在无用户登录的情况下运行时，为部署账号启用 systemd linger。现有同名单元由安装脚本保留。
 
-从本地提交并推送到 GitHub。通过 SSH 进入部署服务器，从专用检出目录更新 `main`，再发布看板代码。
+   | 环境文件 | 可配置项 |
+   |---|---|
+   | `~/.config/market-insights/dashboard.env` | `MARKET_DASHBOARD_HOST` 默认为 `127.0.0.1`，`MARKET_DASHBOARD_PORT` 默认为 `18776`。 `MARKET_API_SOCKET` 默认为状态目录下 `business-api/api.sock` |
+   | `~/.config/market-insights/data.env` | `WORKBENCH_QUERY_CONFIG` 指定报表配置；`MARKET_CHROME_BIN` 指定浏览器；`MARKET_CHROME_MODE` 可设为 `headless` 或 `windowed`；`BUSINESS_API_STATE` 和 `BUSINESS_API_SOCKET` 可覆盖状态目录和 socket |
+
+   配置目录遵循 `XDG_CONFIG_HOME`，状态目录遵循 `XDG_STATE_HOME`，默认为 `~/.local/state`。如果改了取数服务 socket 路径，记得同步设置看板的 `MARKET_API_SOCKET`。
+
+每个目录的 `run.sh` 可直接以前台模式运行，适用于容器或没有 systemd 的环境，所需配置由进程环境传入。看板和取数 API 分别提供自己的 `/health`。看板服务可以独立启动和查看页面，业务数据需要取数服务及有效的上游会话。
+
+服务器登录由取数服务自己的 `POST /api/v1/source/login` 处理。管理员通过受控入口或 SSH 私有通道提交 JSON 字段 `account`、`password`，并带上 `X-Business-Login: account-form`。登录会话保存在取数服务自己的浏览器资料目录。无显示环境时默认使用无头模式；遇到上游人工验证时使用带显示环境的 `windowed` 模式。现有 Mac 管理入口和线上公开端口属于当前站点的部署配置。
+
+## GitHub 更新与发布
+
+标准安装从固定检出目录运行，推送后通过 SSH 更新检出目录，然后执行对应服务的重启脚本。可以分别发布和重启两个服务。
+
+现有服务器通过私有仓库的只读部署密钥拉取。它使用独立的运行目录，继续走已有的版本发布脚本。
 
 ```sh
 cd "$HOME/.local/share/market-dashboard-repo"
-git status --porcelain
 git fetch origin main
 git merge --ff-only origin/main
 bash deploy/market-dashboard.sh dashboard HEAD
+# 需要单独发布取数服务时执行
+bash deploy/market-dashboard.sh api HEAD
 ```
 
-发布脚本按指定提交取文件，保留现有版本，然后重启相应的 systemd 用户服务并检查接口。检查失败时恢复上一份文件并重新启动。成功发布的提交记录在 `~/.local/state/market-dashboard-deploy/`。服务器通过仓库的只读部署密钥拉取。
+发布脚本按指定提交安装代码、备份当前版本、重启对应服务并检查健康状态。检查失败时恢复上一份文件。当前服务器的 systemd 与端口转发配置存档在 `deploy/existing-server/`。
 
-数据服务代码需要单独发布时，使用 `bash deploy/market-dashboard.sh api HEAD`。此操作会重启数据服务及其浏览器进程，安排在允许重新检查登录会话的时段执行。systemd 单元文件发生变更时，需单独审核并更新已安装单元。
+## 产品与接口
+
+- [需求分析工作台-设计预览.html](./需求分析工作台-设计预览.html) 用示意数据预览交互。
+- [产品需求分析-功能盘点.md](./产品需求分析-功能盘点.md) 记录功能范围。
+- [产品需求分析-接口手册.md](./产品需求分析-接口手册.md) 记录已验证的上游请求、字段映射和请求模板位置。
+
+第一期已接入日期、三级类目和词根需求。看板采用可拖宽、可折叠的词根、搜索词和商品列表三栏。

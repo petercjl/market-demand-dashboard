@@ -10,16 +10,17 @@ commit=$(git -C "$repo" rev-parse --verify "${revision}^{commit}")
 case "$component" in
   dashboard)
     destination="$HOME/.local/share/market-dashboard"
+    source=services/dashboard
     service=market-dashboard.service
     files=(market-dashboard.mjs business-dashboard.html workbench.mjs pane-layout.mjs)
-    health=(http://127.0.0.1:18776/api/v1/demand/categories)
+    health=("${MARKET_DASHBOARD_CHECK_URL:-http://127.0.0.1:18776/}")
     ;;
   api)
     destination="$HOME/.local/share/business-api"
+    source=services/data
     service=business-api.service
     files=(business-api.mjs yuce-provider.mjs demand-filters.mjs)
-    test -s "$destination/demand-template.json"
-    test -s "$destination/workbench-query-config.json"
+    test -s "${WORKBENCH_QUERY_CONFIG:-$destination/workbench-query-config.json}"
     health=(--unix-socket "$HOME/.local/state/business-api/api.sock" http://localhost/health)
     ;;
   *)
@@ -27,6 +28,10 @@ case "$component" in
     exit 2
     ;;
 esac
+
+if ! git -C "$repo" cat-file -e "$commit:$source/${files[0]}" 2>/dev/null; then
+  source=.
+fi
 
 systemctl --user cat "$service" >/dev/null
 state="$HOME/.local/state/market-dashboard-deploy"
@@ -40,7 +45,7 @@ for file in "${files[@]}"; do
   if [[ -e $destination/$file || -L $destination/$file ]]; then
     test -f "$destination/$file" && test ! -L "$destination/$file"
   fi
-  git -C "$repo" show "$commit:$file" > "$stage/$file"
+  git -C "$repo" show "$commit:${source#./}/$file" > "$stage/$file"
   test -s "$stage/$file"
   if [[ $file == *.mjs ]]; then node --check "$stage/$file"; fi
 done

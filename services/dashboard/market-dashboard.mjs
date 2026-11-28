@@ -1,11 +1,16 @@
 import { readFile } from 'node:fs/promises';
 import { createServer, request as requestAPI } from 'node:http';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 
 const html = await readFile(new URL('./business-dashboard.html', import.meta.url));
 const scripts = new Map(await Promise.all(['workbench.mjs', 'pane-layout.mjs'].map(async name =>
   ['/' + name, await readFile(new URL('./' + name, import.meta.url))])));
-const apiSocket = process.env.MARKET_API_SOCKET;
-if (!apiSocket) throw new Error('MARKET_API_SOCKET must be configured.');
+const stateHome = process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state');
+const apiSocket = process.env.MARKET_API_SOCKET || join(stateHome, 'business-api', 'api.sock');
+const host = process.env.MARKET_DASHBOARD_HOST || '127.0.0.1';
+const port = Number(process.env.MARKET_DASHBOARD_PORT || 18776);
+if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('MARKET_DASHBOARD_PORT must be a valid TCP port.');
 
 const dataPaths = new Set([
   '/api/v1/demand/categories', '/api/v1/demand/sample',
@@ -17,6 +22,11 @@ const http = createServer((request, response) => {
     return;
   }
   const pathname = request.url.split('?', 1)[0];
+  if (pathname === '/health') {
+    response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
+      .end(JSON.stringify({ service: 'market-dashboard', status: 'ok' }));
+    return;
+  }
   if (pathname === '/') {
     response.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
@@ -55,4 +65,4 @@ const http = createServer((request, response) => {
   upstream.end();
 });
 
-http.listen(18776, '127.0.0.1');
+http.listen(port, host);

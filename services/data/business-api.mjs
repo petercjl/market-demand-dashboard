@@ -1,11 +1,19 @@
-import { chmod, rm } from 'node:fs/promises';
+import { once } from 'node:events';
+import { chmod, lstat, mkdir, unlink } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { join } from 'node:path';
+import { createConnection } from 'node:net';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { createYuceProvider, YuceError } from './yuce-provider.mjs';
 import { isDate, ROOT_GROUPS } from './demand-filters.mjs';
 
-const state = process.env.BUSINESS_API_STATE;
-const socket = join(state, 'api.sock');
+const stateHome = process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state');
+const state = process.env.BUSINESS_API_STATE || join(stateHome, 'business-api');
+const socket = process.env.BUSINESS_API_SOCKET || join(state, 'api.sock');
+await mkdir(state, { recursive: true, mode: 0o700 });
+await mkdir(dirname(socket), { recursive: true, mode: 0o700 });
+await removeStaleSocket(socket);
+
 const yuce = createYuceProvider(state);
 const categories = new Map([
   ['electronics', { label: '3C 数码配件', source: '3C数码配件' }],
@@ -155,10 +163,44 @@ const server = createServer(async (request, response) => {
   }
 });
 
-await rm(socket, { force: true });
-server.listen(socket, () => { chmod(socket, 0o600).catch(error => { throw error; }); });
-yuce.child.once('exit', () => process.exit(1));
-process.on('SIGTERM', () => {
-  yuce.child.kill();
+async function removeStaleSocket(path) {
+  const existing = await lstat(path).catch(error => {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  });
+  if (!existing) return;
+  if (!existing.isSocket()) throw new Error('Socket path is already occupied: ' + path);
+  await new Promise((resolve, reject) => {
+    const probe = createConnection(path);
+    probe.once('connect', () => {
+      probe.destroy();
+      reject(new Error('The data API is already listening: ' + path));
+    });
+    probe.once('error', error => error.code === 'ECONNREFUSED' ? resolve() : reject(error));
+    probe.setTimeout(1500, () => {
+      probe.destroy();
+      reject(new Error('Could not check existing data API socket: ' + path));
+    });
+  });
+  await unlink(path);
+}
+
+let stopping = false;
+function stop() {
+  stopping = true;
   server.close();
-});
+  yuce.child.kill();
+}
+process.on('SIGTERM', stop);
+process.on('SIGINT', stop);
+yuce.child.once('exit', () => { if (!stopping) process.exit(1); });
+
+try {
+  await once(yuce.child, 'spawn');
+  server.listen(socket);
+  await once(server, 'listening');
+  await chmod(socket, 0o600);
+} catch (error) {
+  stop();
+  throw error;
+}

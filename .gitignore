@@ -1,8 +1,9 @@
-/demand-template.json
-/demand-preview.json
-/workbench-query-config.json
-/.env
-/.env.*
+demand-template.json
+demand-preview.json
+workbench-query-config.json
+workbench-source-templates.json
+.env
+.env.*
 /*.log
 .DS_Store
 
