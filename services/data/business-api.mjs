@@ -1,9 +1,10 @@
 import { once } from 'node:events';
-import { chmod, lstat, mkdir, unlink } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { chmod, lstat, mkdir, open, unlink } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { createConnection } from 'node:net';
 import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, isAbsolute, join } from 'node:path';
 import { createYuceProvider, YuceError } from './yuce-provider.mjs';
 import { isDate, ROOT_GROUPS } from './demand-filters.mjs';
 import { KEYWORD_METRICS } from './report-tables.mjs';
@@ -11,6 +12,7 @@ import { KEYWORD_METRICS } from './report-tables.mjs';
 const stateHome = process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state');
 const state = process.env.BUSINESS_API_STATE || join(stateHome, 'business-api');
 const socket = process.env.BUSINESS_API_SOCKET || join(state, 'api.sock');
+const loginFile = process.env.BUSINESS_API_LOGIN_FILE;
 await mkdir(state, { recursive: true, mode: 0o700 });
 await mkdir(dirname(socket), { recursive: true, mode: 0o700 });
 await removeStaleSocket(socket);
@@ -37,9 +39,60 @@ const heartbeatInterval = 15 * 60 * 1000;
 const heartbeatRetry = 60 * 1000;
 let heartbeatTimer;
 let loginFailures = 0;
+let automaticLoginAttempted = false;
 
 function scheduleHeartbeat(delay) {
   if (!stopping) heartbeatTimer = setTimeout(checkSession, delay).unref();
+}
+
+function parseCredentials(contents) {
+  const { account, password } = JSON.parse(contents) ?? {};
+  if (typeof account !== 'string' || typeof password !== 'string' ||
+      !account.trim() || !password || account.length > 200 || password.length > 256) throw new Error();
+  return { account: account.trim(), password };
+}
+
+async function readLoginFile() {
+  if (!isAbsolute(loginFile)) throw new Error();
+  const file = await open(loginFile, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const stat = await file.stat();
+    const mode = stat.mode & 0o777;
+    if (!stat.isFile() || stat.uid !== process.getuid() || (mode !== 0o600 && mode !== 0o400) ||
+        stat.size < 1 || stat.size > 4096) throw new Error();
+    const buffer = Buffer.alloc(4097);
+    const { bytesRead } = await file.read(buffer);
+    if (bytesRead !== stat.size) throw new Error();
+    return parseCredentials(buffer.toString('utf8', 0, bytesRead));
+  } finally {
+    await file.close();
+  }
+}
+
+async function restoreSession(lastSuccess) {
+  if (!loginFile || automaticLoginAttempted || loggingIn || stopping || yuce.lastSuccessAt() !== lastSuccess) return;
+  automaticLoginAttempted = true;
+  loggingIn = true;
+  try {
+    let credentials;
+    try {
+      credentials = await readLoginFile();
+    } catch {
+      console.warn('[session-heartbeat] auto_login_file_unavailable');
+      return;
+    }
+    if (stopping || yuce.lastSuccessAt() !== lastSuccess) return;
+    await yuce.login(credentials);
+    loginFailures = 0;
+    automaticLoginAttempted = false;
+    if (!stopping) console.info('[session-heartbeat] auto_login_ok');
+  } catch (error) {
+    if (stopping) return;
+    const status = { LOGIN_VERIFICATION: 'verification_required', LOGIN_REJECTED: 'rejected' };
+    console.warn('[session-heartbeat] auto_login_' + (status[error.code] ?? 'unavailable'));
+  } finally {
+    loggingIn = false;
+  }
 }
 
 async function checkSession() {
@@ -51,6 +104,7 @@ async function checkSession() {
   const remaining = lastSuccess === undefined ? 0 : lastSuccess + heartbeatInterval - performance.now();
   if (remaining > 0) {
     loginFailures = 0;
+    automaticLoginAttempted = false;
     scheduleHeartbeat(Math.ceil(remaining));
     return;
   }
@@ -58,6 +112,7 @@ async function checkSession() {
   try {
     await yuce.dateBounds({ strictSessionCheck: true });
     loginFailures = 0;
+    automaticLoginAttempted = false;
     if (!stopping) console.info('[session-heartbeat] ok');
   } catch (error) {
     if (stopping) return;
@@ -68,6 +123,7 @@ async function checkSession() {
         nextCheck = heartbeatRetry;
       } else if (loginFailures === 2) {
         console.warn('[session-heartbeat] login_required');
+        await restoreSession(lastSuccess);
       }
     } else {
       loginFailures = 0;
@@ -181,11 +237,7 @@ async function authenticate(request, response) {
     try {
       const chunks = [];
       for await (const chunk of request) chunks.push(chunk);
-      const data = JSON.parse(Buffer.concat(chunks));
-      const { account, password } = data ?? {};
-      if (typeof account !== 'string' || typeof password !== 'string' ||
-          !account.trim() || !password || account.length > 200 || password.length > 256) throw new Error();
-      credentials = { account: account.trim(), password };
+      credentials = parseCredentials(Buffer.concat(chunks));
     } catch {
       reply(response, 400, { error: '请输入有效的账号和密码。' });
       return;
