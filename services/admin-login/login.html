@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>市场大盘登录</title>
+<style>
+  :root { color-scheme: light; font: 16px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; color: #16243a; background: #f2f5fa; }
+  * { box-sizing: border-box; }
+  body { min-height: 100vh; margin: 0; display: grid; align-items: center; justify-items: center; padding: 24px; }
+  main { width: min(100%, 420px); padding: 32px; border: 1px solid #e2e8f2; border-radius: 16px; background: white; box-shadow: 0 8px 30px #14223c0b; }
+  h1 { margin: 0; font-size: 26px; letter-spacing: -.025em; }
+  p { margin: 7px 0 0; color: #52627b; font-size: 14px; line-height: 1.6; }
+  form { margin-top: 24px; display: grid; gap: 16px; }
+  label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
+  input { width: 100%; border: 1px solid #cdd7e7; border-radius: 7px; padding: 10px 11px; background: #fff; color: #16243a; font: inherit; font-weight: 400; }
+  button { border: 0; border-radius: 7px; padding: 10px 14px; background: #294fe0; color: white; font: inherit; font-weight: 650; cursor: pointer; }
+  button:disabled { opacity: .65; cursor: wait; }
+  :is(input,button,a):focus-visible { outline: 2px solid #294fe0; outline-offset: 2px; }
+  #status[data-error="true"] { color: #a43745; }
+  nav { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 14px; }
+  a { color: #264ccf; font-size: 14px; text-underline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>市场大盘登录</h1>
+  <form id="login-form" method="post">
+    <label>账号<input id="account" name="account" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="200" required></label>
+    <label>密码<input id="password" name="password" type="password" autocomplete="current-password" maxlength="256" required></label>
+    <button id="submit" type="submit" disabled>登录</button>
+  </form>
+  <p id="status" role="status"></p>
+  <nav>
+    <a href="/vnc.html?verification=1&amp;autoconnect=true&amp;resize=scale&amp;path=websockify" id="verification" hidden>打开验证窗口</a>
+  </nav>
+</main>
+<script>
+  const form = document.getElementById('login-form');
+  const button = document.getElementById('submit');
+  const status = document.getElementById('status');
+  const passwordField = document.getElementById('password');
+  const verification = document.getElementById('verification');
+  button.disabled = false;
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (button.disabled) return;
+    const account = document.getElementById('account').value;
+    button.disabled = true;
+    verification.hidden = true;
+    status.dataset.error = 'false';
+    status.textContent = '正在登录…';
+    try {
+      const request = fetch('/api/v1/source/login', {
+        method: 'POST', cache: 'no-store',
+        headers: { 'Content-Type': 'application/json', 'X-Business-Login': 'account-form' },
+        body: JSON.stringify({ account, password: passwordField.value }),
+      });
+      passwordField.value = '';
+      const response = await request;
+      const result = await response.json();
+      if (!response.ok) {
+        verification.hidden = result.code !== 'LOGIN_VERIFICATION';
+        if (result.code === 'LOGIN_VERIFICATION') throw new Error('请打开验证窗口完成登录。');
+        if (result.code === 'LOGIN_REJECTED') throw new Error('请核对账号和密码。');
+        if (response.status === 409) throw new Error('已有登录请求正在处理，请稍候。');
+        if (response.status === 400) throw new Error('请输入有效的账号和密码。');
+        throw new Error('暂时无法登录，请稍后重试。');
+      }
+      status.textContent = '登录成功，服务器会话已建立。';
+      return;
+    } catch (error) {
+      status.textContent = error.message;
+      status.dataset.error = 'true';
+      button.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

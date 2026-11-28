@@ -2,6 +2,10 @@ demand-template.json
 demand-preview.json
 workbench-query-config.json
 workbench-source-templates.json
+admin-login.json
+login-key
+Xauthority
+verification.env
 .env
 .env.*
 /*.log

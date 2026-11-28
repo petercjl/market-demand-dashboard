@@ -1,11 +1,14 @@
 # 市场需求分析看板
 
-仓库包含两个独立服务。看板服务提供页面和只读查询入口，取数服务维护浏览器会话并查询数据源。同一台服务器上的两个服务默认以同一系统用户运行，通过仅该用户可访问的 Unix socket 通信。
+仓库包含看板、取数 API 和后台登录三个独立入口。看板服务提供页面和只读查询入口，取数服务维护浏览器会话并查询数据源。同一台服务器上的两个服务默认以同一系统用户运行，通过仅该用户可访问的 Unix socket 通信。后台登录在管理员的 Mac 上运行，通过 SSH 连接服务器。
 
 | 目录 | 服务 | 启动 | 重启 |
 |---|---|---|---|
 | [services/dashboard](./services/dashboard) | 市场需求分析看板 | `./services/dashboard/start.sh` | `./services/dashboard/restart.sh` |
 | [services/data](./services/data) | 取数 API 与登录会话 | `./services/data/start.sh` | `./services/data/restart.sh` |
+| [services/admin-login](./services/admin-login) | Mac 后台登录及服务器验证窗口配置 | `./services/admin-login/start.sh` | `./services/admin-login/restart.sh` |
+
+后台登录的 Mac 安装、SSH 配置和服务器验证窗口部署见 [后台登录部署说明](./services/admin-login/README.md)。
 
 ## 新服务器部署
 
