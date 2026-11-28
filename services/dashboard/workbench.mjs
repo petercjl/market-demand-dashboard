@@ -451,12 +451,15 @@ async function copyProductLink(url, control) {
 }
 
 function productCopyButton(url) {
-  let timer;
-  const control = button('复制链接', 'pill copy-product-link', async () => {
-    control.textContent = await copyProductLink(url, control) ? '已复制' : '复制失败';
-    clearTimeout(timer);
-    timer = setTimeout(() => { control.textContent = '复制链接'; }, 1600);
+  const control = button('', 'pill copy-product-link', async () => {
+    const copied = await copyProductLink(url, control);
+    control.dataset.copyState = copied ? 'success' : 'error';
+    control.title = copied ? '已复制商品链接' : '复制失败，点击重试';
+    control.setAttribute('aria-label', control.title);
   });
+  control.title = '复制商品链接';
+  control.setAttribute('aria-label', control.title);
+  control.append($('copy-link-icon').content.cloneNode(true));
   return control;
 }
 
