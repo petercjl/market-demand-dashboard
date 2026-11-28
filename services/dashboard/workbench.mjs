@@ -429,7 +429,8 @@ async function queryTable(kind) {
 }
 
 function refreshResults() {
-  for (const [kind, { search, selected }] of termFilters) {
+  for (const [kind, { search, selected, timer }] of termFilters) {
+    clearTimeout(timer);
     search.value = '';
     selected.clear();
     updateClear(kind);
@@ -561,8 +562,8 @@ document.addEventListener('keydown', event => {
 });
 $('previous').addEventListener('click', () => { page -= 1; void queryRoots(); });
 $('next').addEventListener('click', () => { page += 1; void queryRoots(); });
-for (const [kind, { search, clear, selected }] of termFilters) {
-  let timer;
+for (const [kind, filter] of termFilters) {
+  const { search, clear, selected } = filter;
   function queryList() {
     if (kind === 'roots') {
       page = 1;
@@ -574,12 +575,12 @@ for (const [kind, { search, clear, selected }] of termFilters) {
   }
   search.addEventListener('input', () => {
     updateClear(kind);
-    clearTimeout(timer);
-    timer = setTimeout(queryList, 250);
+    clearTimeout(filter.timer);
+    filter.timer = setTimeout(queryList, 250);
   });
   clear.addEventListener('click', () => {
     const hadSelection = selected.size > 0;
-    clearTimeout(timer);
+    clearTimeout(filter.timer);
     search.value = '';
     selected.clear();
     updateClear(kind);
