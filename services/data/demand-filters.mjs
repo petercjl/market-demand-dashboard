@@ -34,11 +34,23 @@ export function categoryRequest(config, selection, pageIndex) {
   };
 }
 
+export function containsCondition(fieldId, values) {
+  return {
+    fieldId, andCondition: false,
+    conditionItems: values.map(value => ({ fieldId, queryConditionType: 'CONTAINS', keys: [value] })),
+  };
+}
+
 export function wordRootRequest(config, selection) {
   const group = config.groups[selection.group];
   const body = structuredClone(group.body);
   const filter = body.cardDataConfigList.find(item => item.type === 'QUERY_CONDITION').cardDataConfigElement;
   filter.queryConfigList[0].queryList = conditions(group.fields, selection);
+  if (selection.search) {
+    const fields = body.cardDataConfigList.find(item => item.type === 'FIELD').cardDataConfigElement.fieldConfigList;
+    const field = fields.find(item => item.aliasName === '词根');
+    filter.queryConfigList[0].queryList.push(containsCondition(field.collectionFieldId, [selection.search]));
+  }
   const pagination = body.cardDataConfigList.find(item => item.type === 'PAGE').cardDataConfigElement;
   Object.assign(pagination, { pageIndex: selection.page, pageSize: selection.pageSize, needCount: true });
   body.cancelToken = randomUUID();

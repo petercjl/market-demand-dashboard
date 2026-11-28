@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { containsCondition } from './demand-filters.mjs';
 
 const configHome = process.env.XDG_CONFIG_HOME || join(homedir(), '.config');
 const defaultFile = join(configHome, 'market-insights', 'workbench-source-templates.json');
@@ -60,6 +61,17 @@ export function tableRequest(template, kind, selection) {
       return [condition];
     });
     dynamic.find(parameter => parameter.name === '日期').defaultValueList = dates;
+  }
+  const filters = [selection.terms ?? [], selection.search ? [selection.search] : []].filter(values => values.length);
+  if (filters.length) {
+    const field = config.FIELD.fieldConfigList.find(item =>
+      item.aliasName === (kind === 'products' ? '商品标题' : '关键词'));
+    const queryList = filters.map(values => containsCondition(field.collectionFieldId, values));
+    if (config.QUERY_CONDITION) config.QUERY_CONDITION.queryConfigList[0].queryList.push(...queryList);
+    else body.cardDataConfigList.push({
+      type: 'QUERY_CONDITION',
+      cardDataConfigElement: { queryConfigList: [{ cardQueryType: 'CARD_DATA_COLLECTION_QUERY', queryList }] },
+    });
   }
   Object.assign(config.PAGE, { pageIndex: selection.page, pageSize: selection.pageSize, needCount: true });
   body.cancelToken = randomUUID();

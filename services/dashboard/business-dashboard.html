@@ -31,6 +31,10 @@ main{padding:9px 0 10px;display:flex;flex-direction:column;min-width:0}h1,h2,p{m
 .pane-body{padding:11px;overflow:auto;flex:1;min-height:0;min-width:0;overscroll-behavior:contain}.pane[data-collapsed=true] .pane-head{flex-direction:column;justify-content:start;flex:1;padding:9px 4px;border-bottom:0}.pane[data-collapsed=true] h2{writing-mode:vertical-rl;white-space:nowrap}.pane[data-collapsed=true] .collapse{order:-1;font-size:16px;line-height:1;padding:4px}.scope{display:block;color:var(--muted);font-size:12px;margin-bottom:8px;line-height:1.4;overflow-wrap:anywhere}
 .divider{border:0;border-radius:5px;cursor:col-resize;touch-action:none;position:relative;min-height:100%;background:transparent}.divider::after{content:"";position:absolute;top:calc(50% - 26px);height:52px;left:3px;right:3px;border-radius:4px;background:#d2dcec}.divider:hover::after,.divider:focus-visible::after,.divider[data-dragging]::after{background:#6683ec}.divider:focus-visible{outline:2px solid #416af0;outline-offset:-1px}.resizing,.resizing *{user-select:none!important;cursor:col-resize!important}
 .groups{margin-bottom:12px}.table-scroll{overflow:auto;border:1px solid var(--line);border-radius:9px}
+.term-tools{display:flex;align-items:center;gap:6px;margin-bottom:9px}.term-tools .control{flex:1}.term-tools button{flex:none;white-space:nowrap}
+.term-choice{background:none;border:0;padding:0;text-align:left;color:inherit;font-weight:inherit;overflow-wrap:anywhere}.term-choice[aria-pressed=true]{color:#2647bf}
+tbody tr.term-row{cursor:pointer}tbody tr.term-row[data-selected=true]{background:var(--wash)}tbody tr.term-row[data-selected=true] td:first-child{box-shadow:inset 3px 0 #5377ef}
+.empty-results{color:var(--muted);font-size:13px;padding:10px 0}
 table{width:100%;border-collapse:collapse;text-align:left;min-width:185px}th,td{padding:8px 5px;border-bottom:1px solid #ebf0f7}thead th{background:#f3f7fc;color:#4c607b;font-size:11px;font-weight:650}tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#fafbff}
 .rank{width:26px;color:var(--muted);font-size:12px}.term{font-weight:650;overflow-wrap:anywhere}.num{text-align:right;font-variant-numeric:tabular-nums;font-size:12px;white-space:nowrap}.change{width:17%}.up{color:#0b715e}.down{color:#a53e4e}
 .index{display:flex;align-items:center;justify-content:end;gap:7px;white-space:nowrap}.track{display:none;width:clamp(36px,8vw,140px);height:6px;border-radius:8px;background:#e9eefc;overflow:hidden}.bar{display:block;height:100%;background:#5377ef;border-radius:inherit}.roots-body{container-type:inline-size}
@@ -90,6 +94,10 @@ table{width:100%;border-collapse:collapse;text-align:left;min-width:185px}th,td{
   <section class="pane panel" id="roots-pane" aria-labelledby="roots-heading">
     <div class="pane-head"><h2 id="roots-heading">词根</h2><button class="collapse" type="button" aria-expanded="true" aria-controls="roots-body">折叠</button></div>
     <div class="pane-body roots-body" id="roots-body">
+      <div class="term-tools" id="roots-tools" hidden>
+        <input class="control" id="roots-search" type="search" placeholder="搜索词根" aria-label="搜索词根" maxlength="150">
+        <button class="pill" id="roots-clear" type="button" disabled>清除筛选</button>
+      </div>
       <div class="groups" id="groups" aria-label="词根归类" hidden></div>
       <span class="scope" id="scope" hidden></span>
       <div id="results" hidden>
@@ -101,12 +109,17 @@ table{width:100%;border-collapse:collapse;text-align:left;min-width:185px}th,td{
         <button type="button" id="previous">上一页</button><span id="page-label"></span><button type="button" id="next">下一页</button>
       </div></div>
       </div>
+      <div class="empty-results" id="roots-empty" role="status" hidden>没有匹配的词根</div>
     </div>
   </section>
   <div class="divider" tabindex="0" role="separator" aria-orientation="vertical" aria-label="调整词根列宽" aria-valuemin="0" aria-valuemax="100" aria-valuenow="18"></div>
   <section class="pane panel" id="keywords-pane" aria-labelledby="keywords-heading">
     <div class="pane-head"><h2 id="keywords-heading">搜索词</h2><button class="collapse" type="button" aria-expanded="true" aria-controls="keywords-body">折叠</button></div>
     <div class="pane-body" id="keywords-body">
+      <div class="term-tools" id="keywords-tools" hidden>
+        <input class="control" id="keywords-search" type="search" placeholder="搜索搜索词" aria-label="搜索搜索词" maxlength="150">
+        <button class="pill" id="keywords-clear" type="button" disabled>清除筛选</button>
+      </div>
       <div id="keywords-results" hidden>
         <div class="table-scroll"><table class="detail-table" aria-label="搜索词列表">
           <thead><tr><th scope="col">搜索词</th><th scope="col" class="num">搜索指数</th><th scope="col" class="num">点击指数</th><th scope="col" class="num">支付指数</th><th scope="col" class="num">点击率</th><th scope="col" class="num">支付转化率</th><th scope="col" class="num">搜索环比</th><th scope="col" class="num">点击环比</th><th scope="col" class="num">支付环比</th></tr></thead>
@@ -116,6 +129,7 @@ table{width:100%;border-collapse:collapse;text-align:left;min-width:185px}th,td{
           <button type="button" id="keywords-previous">上一页</button><span id="keywords-page-label"></span><button type="button" id="keywords-next">下一页</button>
         </div></div>
       </div>
+      <div class="empty-results" id="keywords-empty" role="status" hidden>没有匹配的搜索词</div>
     </div>
   </section>
   <div class="divider" tabindex="0" role="separator" aria-orientation="vertical" aria-label="调整搜索词列宽" aria-valuemin="0" aria-valuemax="100" aria-valuenow="33"></div>
@@ -131,6 +145,7 @@ table{width:100%;border-collapse:collapse;text-align:left;min-width:185px}th,td{
           <button type="button" id="products-previous">上一页</button><span id="products-page-label"></span><button type="button" id="products-next">下一页</button>
         </div></div>
       </div>
+      <div class="empty-results" id="products-empty" role="status" hidden>没有匹配的商品</div>
     </div>
   </section>
   </div>

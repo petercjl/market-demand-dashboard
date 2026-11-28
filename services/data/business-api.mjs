@@ -66,6 +66,15 @@ async function categoryOptions(url) {
   return { items: names, level: selection.path.length + 1 };
 }
 
+function textFilters(params) {
+  const search = params.get('search')?.trim() ?? '';
+  const terms = [...new Set(params.getAll('term').map(term => term.trim()))];
+  if (search.length > 150 || terms.length > 50 || terms.some(term => !term || term.length > 150)) {
+    invalid('搜索词过长或选中的词过多。');
+  }
+  return { search, terms };
+}
+
 async function demandWordRoots(url) {
   const selection = selectionFrom(url, 3);
   if (!selection.path.length) invalid('请选择一级类目。');
@@ -74,7 +83,8 @@ async function demandWordRoots(url) {
   const pageSize = Number(url.searchParams.get('pageSize') ?? '20');
   if (!ROOT_GROUPS.some(item => item.id === group) || !Number.isInteger(page) || page < 1 || page > 10000 ||
       !Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100) invalid('分页或词根分组无效。');
-  return whileSignedIn(() => yuce.wordRoots({ ...selection, group, page, pageSize }), {
+  const { search } = textFilters(url.searchParams);
+  return whileSignedIn(() => yuce.wordRoots({ ...selection, group, page, pageSize, search }), {
     rows: [], total: null, page, pageSize, dateRange: null, fetchedAt: null,
   });
 }
@@ -86,7 +96,8 @@ async function demandTable(url, kind) {
   const pageSize = Number(url.searchParams.get('pageSize') ?? '20');
   if (!Number.isInteger(page) || page < 1 || page > 10000 ||
       !Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100) invalid('分页无效。');
-  return whileSignedIn(() => yuce.table(kind, { ...selection, page, pageSize }), {
+  const filters = textFilters(url.searchParams);
+  return whileSignedIn(() => yuce.table(kind, { ...selection, page, pageSize, ...filters }), {
     rows: [], total: null, page, pageSize, fetchedAt: null,
   });
 }

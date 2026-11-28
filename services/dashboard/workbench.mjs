@@ -13,6 +13,11 @@ const catalog = new Map();
 const presetNames = ['昨日', '前天', '本周', '本月', '今年'];
 const dateInputs = [$('start'), $('end')];
 const tables = new Map([['keywords', { page: 1 }], ['products', { page: 1 }]]);
+const termFilters = new Map(['roots', 'keywords'].map(kind => [kind, {
+  search: $(kind + '-search'), clear: $(kind + '-clear'), selected: new Set(),
+}]));
+const rootTerms = termFilters.get('roots').selected;
+const keywordTerms = termFilters.get('keywords').selected;
 let bounds, path = [], lists = [[], [], []], group = 'all', page = 1;
 let menuRevision = 0;
 let resultsRequest;
@@ -256,13 +261,62 @@ function cell(row, value, className = '') {
   return element;
 }
 
+function updateClear(kind) {
+  const { clear, search, selected } = termFilters.get(kind);
+  clear.disabled = !search.value && !selected.size;
+  clear.textContent = selected.size ? '清除筛选（' + selected.size + '）' : '清除筛选';
+}
+
+function selectionChanged(kind) {
+  if (kind === 'roots') {
+    if (rootTerms.size) {
+      const roots = [...rootTerms].map(normalize);
+      for (const word of keywordTerms) {
+        if (!roots.some(root => normalize(word).includes(root))) keywordTerms.delete(word);
+      }
+    }
+    updateClear('keywords');
+    tables.get('keywords').page = 1;
+    void queryTable('keywords');
+  }
+  tables.get('products').page = 1;
+  void queryTable('products');
+}
+
+function termCell(row, value, kind) {
+  const target = cell(row, value, 'term');
+  if (!value) return;
+  const { selected } = termFilters.get(kind);
+  function mark() {
+    const pressed = String(selected.has(value));
+    row.dataset.selected = pressed;
+    control.setAttribute('aria-pressed', pressed);
+  }
+  const control = button(value, 'term-choice', () => {
+    if (selected.has(value)) selected.delete(value);
+    else {
+      if (selected.size >= 50) return;
+      selected.add(value);
+    }
+    mark();
+    updateClear(kind);
+    selectionChanged(kind);
+  });
+  row.classList.add('term-row');
+  row.addEventListener('click', event => {
+    if (event.target !== control) control.click();
+  });
+  mark();
+  target.replaceChildren(control);
+}
+
 function renderRows(data, dates, selection) {
   const max = Math.max(0, ...data.rows.map(row => Number(row.indexValue) || 0));
   const tbody = $('ranking-rows');
   tbody.replaceChildren(...data.rows.map((row, i) => {
     const entry = document.createElement('tr');
     cell(entry, (data.page - 1) * data.pageSize + i + 1, 'rank');
-    cell(entry, row.word, 'term');
+    termCell(entry, row.word, 'roots');
     const metric = entry.insertCell();
     metric.className = 'num';
     const figure = document.createElement('div'), track = document.createElement('span');
@@ -342,7 +396,7 @@ function renderTable(kind, data) {
     const entry = document.createElement('tr');
     if (kind === 'products') renderProduct(entry, row);
     else {
-      cell(entry, row.keyword, 'term');
+      termCell(entry, row.keyword, 'keywords');
       for (const key of ['searchIndex', 'clickIndex', 'paymentIndex', 'clickRate', 'paymentRate',
         'searchChange', 'clickChange', 'paymentChange']) cell(entry, row[key], 'num');
     }
@@ -356,6 +410,7 @@ async function queryTable(kind) {
   const state = tables.get(kind);
   state.request?.abort();
   $(kind + '-results').hidden = true;
+  $(kind + '-empty').hidden = true;
   const dates = range();
   if (!dates || !path.length) return;
   const request = new AbortController();
@@ -363,11 +418,23 @@ async function queryTable(kind) {
   const params = parameters(dates, path);
   params.set('page', state.page);
   params.set('pageSize', pageSize);
+  const terms = kind === 'products' && keywordTerms.size ? keywordTerms : rootTerms;
+  for (const term of terms) params.append('term', term);
+  const searchText = kind === 'keywords' ? termFilters.get(kind).search.value.trim() : '';
+  if (searchText) params.set('search', searchText);
   const data = await readJSON(kind, params, request.signal);
-  if (state.request === request && !request.signal.aborted && data?.rows?.length) renderTable(kind, data);
+  if (state.request !== request || request.signal.aborted || !data?.fetchedAt) return;
+  if (data.rows.length) renderTable(kind, data);
+  else if (terms.size || searchText) $(kind + '-empty').hidden = false;
 }
 
 function refreshResults() {
+  for (const [kind, { search, selected }] of termFilters) {
+    search.value = '';
+    selected.clear();
+    updateClear(kind);
+    $(kind + '-tools').hidden = !path.length || !range();
+  }
   page = 1;
   void queryRoots();
   for (const [kind, state] of tables) {
@@ -382,6 +449,7 @@ async function queryRoots() {
   const selection = path.slice();
   renderSelection();
   hideResults();
+  $('roots-empty').hidden = true;
   if (!dates || !selection.length) return;
   const request = new AbortController();
   resultsRequest = request;
@@ -389,9 +457,12 @@ async function queryRoots() {
   params.set('group', group);
   params.set('page', page);
   params.set('pageSize', pageSize);
+  const searchText = termFilters.get('roots').search.value.trim();
+  if (searchText) params.set('search', searchText);
   const data = await readJSON('word-roots', params, request.signal);
-  if (resultsRequest !== request || request.signal.aborted || !data?.rows?.length) return;
-  renderRows(data, dates, selection);
+  if (resultsRequest !== request || request.signal.aborted || !data?.fetchedAt) return;
+  if (data.rows.length) renderRows(data, dates, selection);
+  else if (searchText) $('roots-empty').hidden = false;
 }
 
 function datesChanged() {
@@ -490,6 +561,32 @@ document.addEventListener('keydown', event => {
 });
 $('previous').addEventListener('click', () => { page -= 1; void queryRoots(); });
 $('next').addEventListener('click', () => { page += 1; void queryRoots(); });
+for (const [kind, { search, clear, selected }] of termFilters) {
+  let timer;
+  function queryList() {
+    if (kind === 'roots') {
+      page = 1;
+      void queryRoots();
+    } else {
+      tables.get(kind).page = 1;
+      void queryTable(kind);
+    }
+  }
+  search.addEventListener('input', () => {
+    updateClear(kind);
+    clearTimeout(timer);
+    timer = setTimeout(queryList, 250);
+  });
+  clear.addEventListener('click', () => {
+    const hadSelection = selected.size > 0;
+    clearTimeout(timer);
+    search.value = '';
+    selected.clear();
+    updateClear(kind);
+    queryList();
+    if (hadSelection) selectionChanged(kind);
+  });
+}
 for (const [kind, state] of tables) {
   $(kind + '-previous').addEventListener('click', () => { state.page -= 1; void queryTable(kind); });
   $(kind + '-next').addEventListener('click', () => { state.page += 1; void queryTable(kind); });
