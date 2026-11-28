@@ -261,11 +261,6 @@ async function refreshCatalog() {
   renderMenu();
 }
 
-function hideResults() {
-  $('results').hidden = true;
-  $('scope').hidden = true;
-}
-
 function cell(row, value, className = '') {
   const element = row.insertCell();
   element.className = className;
@@ -353,7 +348,7 @@ function keywordTrendButton(keyword) {
   return control;
 }
 
-function renderRows(data, dates, selection) {
+function renderRows(data) {
   const max = Math.max(0, ...data.rows.map(row => Number(row.indexValue) || 0));
   const tbody = $('ranking-rows');
   tbody.replaceChildren(...data.rows.map((row, i) => {
@@ -380,9 +375,6 @@ function renderRows(data, dates, selection) {
   }));
 
   renderPaging('', data);
-  const date = dates.start === dates.end ? dates.start : dates.start + ' 至 ' + dates.end;
-  $('scope').textContent = selection.join(' › ') + ' · ' + date;
-  $('scope').hidden = false;
   $('results').hidden = false;
 }
 
@@ -641,7 +633,7 @@ async function queryRoots() {
   const dates = range();
   const selection = path.slice();
   renderSelection();
-  hideResults();
+  $('results').hidden = true;
   $('roots-empty').hidden = true;
   if (!dates || !selection.length) return;
   const request = new AbortController();
@@ -653,7 +645,7 @@ async function queryRoots() {
   if (searchText) params.set('search', searchText);
   const data = await readJSON('word-roots', params, request.signal);
   if (resultsRequest !== request || request.signal.aborted || !data?.fetchedAt) return;
-  if (data.rows.length) renderRows(data, dates, selection);
+  if (data.rows.length) renderRows(data);
   else if (searchText) $('roots-empty').hidden = false;
 }
 
