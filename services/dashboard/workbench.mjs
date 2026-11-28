@@ -17,6 +17,7 @@ let bounds, path = [], lists = [[], [], []], group = 'all', page = 1;
 let menuRevision = 0;
 let resultsRequest;
 let showingFavorites = false;
+let draft;
 let favorites = readFavorites();
 
 function readFavorites() {
@@ -100,27 +101,65 @@ function normalize(value) {
 }
 
 function closeMenu(restoreFocus = false) {
+  draft = undefined;
   menu.hidden = true;
   categoryTrigger.setAttribute('aria-expanded', 'false');
   if (restoreFocus) categoryTrigger.focus();
 }
 
-function selectPath(selection, close = false) {
-  const same = pathKey(path) === pathKey(selection);
-  if (!same) {
-    lists = lists.map((items, level) => pathKey(path.slice(0, level)) === pathKey(selection.slice(0, level)) ? items : []);
-    path = selection;
-    renderSelection();
+function confirmCategory() {
+  if (!draft?.path.length || draft.checking) return;
+  const selection = draft.path;
+  const selectedLists = draft.lists;
+  closeMenu(true);
+  if (pathKey(path) === pathKey(selection)) return;
+  lists = selectedLists;
+  path = selection;
+  refreshResults();
+  void refreshCatalog();
+}
+
+async function browsePath(selection, verify = false) {
+  const preview = draft;
+  const dates = range();
+  if (!preview || !dates) return;
+  const revision = ++preview.revision;
+  const current = () => draft === preview && preview.revision === revision;
+  preview.lists = preview.lists.map((items, level) =>
+    pathKey(preview.path.slice(0, level)) === pathKey(selection.slice(0, level)) ? items : []);
+  preview.path = selection;
+  preview.checking = verify;
+  renderMenu();
+
+  if (verify) {
+    for (let level = 0; level < preview.path.length; level += 1) {
+      const candidates = await getCategories(dates, preview.path.slice(0, level));
+      if (!current()) return;
+      preview.lists[level] = candidates;
+      if (!candidates.includes(preview.path[level])) {
+        preview.path = preview.path.slice(0, level);
+        preview.lists = preview.lists.map((items, depth) => depth <= level ? items : []);
+      }
+    }
+    preview.checking = false;
     renderMenu();
-    refreshResults();
-    void refreshCatalog();
   }
-  if (close) closeMenu(true);
+  const depth = preview.path.length;
+  if (depth < 3) {
+    const children = await getCategories(dates, preview.path);
+    if (!current()) return;
+    preview.lists[depth] = children;
+    renderMenu();
+  }
 }
 
 function renderMenu() {
-  if (menu.hidden) return;
+  if (menu.hidden || !draft) return;
   const term = normalize(search.value);
+  const choice = draft.path.join(' › ');
+  $('category-choice').textContent = choice || '请选择类目';
+  $('category-choice').title = choice;
+  $('confirm-category').disabled = !draft.path.length || draft.checking || pathKey(draft.path) === pathKey(path);
   $('all-categories').setAttribute('aria-pressed', String(!showingFavorites));
   $('show-favorites').setAttribute('aria-pressed', String(showingFavorites));
   $('show-favorites').textContent = favorites.length ? '我的收藏（' + favorites.length + '）' : '我的收藏';
@@ -129,7 +168,11 @@ function renderMenu() {
   if (showingFavorites) {
     const items = favorites.filter(item => normalize(item.join(' › ')).includes(term));
     const view = $('favorites');
-    const entries = items.map(item => button(item.join(' › '), 'option', () => selectPath(item, true)));
+    const entries = items.map(item => {
+      const option = button(item.join(' › '), 'option', () => { void browsePath(item.slice(), true); });
+      option.setAttribute('aria-pressed', String(pathKey(item) === pathKey(draft.path)));
+      return option;
+    });
     if (!entries.length) {
       const empty = document.createElement('p');
       empty.className = 'favorite-empty';
@@ -145,14 +188,14 @@ function renderMenu() {
     const focusedName = column.contains(focus) ? focus.dataset.category : null;
     const scroll = column.scrollTop;
     let refocus;
-    const items = lists[level].filter(name => !term || normalize(name).includes(term) || path[level] === name);
+    const items = draft.lists[level].filter(name => !term || normalize(name).includes(term) || draft.path[level] === name);
     column.replaceChildren(...items.map(name => {
       const item = button(name, 'option', () => {
         if (term) search.value = '';
-        selectPath([...path.slice(0, level), name], level === 2);
+        void browsePath([...draft.path.slice(0, level), name]);
       });
       item.dataset.category = name;
-      item.setAttribute('aria-pressed', String(path[level] === name));
+      item.setAttribute('aria-pressed', String(draft.path[level] === name));
       if (level < 2) {
         const arrow = document.createElement('span');
         arrow.className = 'arrow';
@@ -352,6 +395,7 @@ async function queryRoots() {
 }
 
 function datesChanged() {
+  closeMenu();
   menuRevision += 1;
   catalog.clear();
   lists = [[], [], []];
@@ -412,13 +456,17 @@ for (const [index, input] of dateInputs.entries()) {
 
 categoryTrigger.addEventListener('click', () => {
   if (!menu.hidden) return closeMenu();
+  draft = { path: path.slice(), lists: lists.slice(), revision: 0, checking: false };
   menu.hidden = false;
   showingFavorites = false;
   search.value = '';
   categoryTrigger.setAttribute('aria-expanded', 'true');
   renderMenu();
+  if (draft.path.length < 3 && !draft.lists[draft.path.length].length) void browsePath(draft.path);
   search.focus();
 });
+$('confirm-category').addEventListener('click', confirmCategory);
+$('cancel-category').addEventListener('click', () => closeMenu(true));
 search.addEventListener('input', renderMenu);
 $('all-categories').addEventListener('click', () => { showingFavorites = false; renderMenu(); });
 $('show-favorites').addEventListener('click', () => { showingFavorites = true; renderMenu(); });
