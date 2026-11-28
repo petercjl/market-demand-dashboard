@@ -65,7 +65,7 @@ export function tableRequest(template, kind, selection) {
   const filters = [selection.terms ?? [], selection.search ? [selection.search] : []].filter(values => values.length);
   if (filters.length) {
     const field = config.FIELD.fieldConfigList.find(item =>
-      item.aliasName === (kind === 'products' ? '商品标题' : '关键词'));
+      item.aliasName === (kind === 'products' ? '商品名称' : '关键词'));
     const queryList = filters.map(values => containsCondition(field.collectionFieldId, values));
     if (config.QUERY_CONDITION) config.QUERY_CONDITION.queryConfigList[0].queryList.push(...queryList);
     else body.cardDataConfigList.push({
