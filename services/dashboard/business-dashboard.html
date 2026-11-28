@@ -40,6 +40,7 @@ tbody tr.term-row{cursor:pointer}tbody tr.term-row[data-selected=true]{backgroun
 .trend-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.trend-head h2{font-size:19px;overflow-wrap:anywhere}.trend-close{font-size:18px;line-height:1}.trend-context{color:var(--muted);font-size:12px;margin:5px 0 14px}
 .trend-metrics{display:flex;flex-wrap:wrap;gap:6px}.trend-figure{margin:12px 0 0;border:1px solid var(--line);border-radius:9px;background:#fbfcff;padding:8px}.trend-chart{display:block;width:100%;height:auto;overflow:visible;outline-offset:-2px}.trend-chart text{fill:var(--muted);font-size:12px}.trend-grid{stroke:var(--line);stroke-width:1}.trend-line{stroke:#4268e5;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round;fill:none}.trend-dot{fill:#4268e5}.trend-cursor{stroke:#5b76b1;stroke-dasharray:3 3}.trend-active-dot{fill:white;stroke:#4268e5;stroke-width:2}
 .trend-caption{min-height:22px;padding:0 8px 4px;text-align:center;color:var(--muted);font-size:13px}.trend-status{color:var(--muted);text-align:center;padding:45px 0;margin:0;font-size:13px}
+.trend-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}.trend-dot[data-partial]{fill:white;stroke:#4268e5;stroke-width:1.5}
 table{width:100%;border-collapse:collapse;text-align:left;min-width:185px}th,td{padding:8px 5px;border-bottom:1px solid #ebf0f7}thead th{background:#f3f7fc;color:#4c607b;font-size:11px;font-weight:650}tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#fafbff}
 .rank{width:26px;color:var(--muted);font-size:12px}.term{font-weight:650;overflow-wrap:anywhere}.num{text-align:right;font-variant-numeric:tabular-nums;font-size:12px;white-space:nowrap}.change{width:17%}.up{color:#0b715e}.down{color:#a53e4e}
 .index{display:flex;align-items:center;justify-content:end;gap:7px;white-space:nowrap}.track{display:none;width:clamp(36px,8vw,140px);height:6px;border-radius:8px;background:#e9eefc;overflow:hidden}.bar{display:block;height:100%;background:#5377ef;border-radius:inherit}.roots-body{container-type:inline-size}
@@ -160,10 +161,17 @@ table{width:100%;border-collapse:collapse;text-align:left;min-width:185px}th,td{
     <div><h2 id="trend-title"></h2><p class="trend-context" id="trend-context"></p></div>
     <form method="dialog"><button class="pill trend-close" aria-label="关闭趋势" autofocus>×</button></form>
   </header>
-  <div class="trend-metrics" aria-label="趋势指标">
-    <button class="pill" type="button" data-metric="search">搜索指数</button>
-    <button class="pill" type="button" data-metric="click">点击指数</button>
-    <button class="pill" type="button" data-metric="payment">支付指数</button>
+  <div class="trend-toolbar">
+    <div class="trend-metrics" role="group" aria-label="趋势指标">
+      <button class="pill" type="button" data-metric="search">搜索指数</button>
+      <button class="pill" type="button" data-metric="click">点击指数</button>
+      <button class="pill" type="button" data-metric="payment">支付指数</button>
+    </div>
+    <div class="trend-metrics" role="group" aria-label="时间粒度">
+      <button class="pill" type="button" data-period="day">按日</button>
+      <button class="pill" type="button" data-period="week">按周</button>
+      <button class="pill" type="button" data-period="month">按月</button>
+    </div>
   </div>
   <figure class="trend-figure">
     <p class="trend-status" id="trend-status" role="status"></p>
