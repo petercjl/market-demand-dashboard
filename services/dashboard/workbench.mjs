@@ -14,6 +14,13 @@ const catalog = new Map();
 const presetNames = ['昨日', '前天', '本周', '本月', '今年'];
 const dateInputs = [$('start'), $('end')];
 const tables = new Map([['keywords', { page: 1 }], ['products', { page: 1 }]]);
+const productModes = [...$('product-modes').querySelectorAll('[data-product-mode]')];
+const productFields = [
+  ['store', '店铺'], ['sales', '成交额'], ['quantity', '成交量'], ['price', '件单价'],
+  ['statDate', '统计日期'], ['salesChange', '成交额环比'],
+  ['quantityChange', '成交量环比'], ['priceChange', '单价环比'],
+];
+let productMode = 'list';
 const termFilters = new Map(['roots', 'keywords'].map(kind => [kind, {
   search: $(kind + '-search'), clear: $(kind + '-clear'), selected: new Set(),
 }]));
@@ -355,21 +362,55 @@ function renderPaging(prefix, data) {
   $(prefix + 'paging').hidden = data.page === 1 && next.disabled;
 }
 
+function productImage(row, className, lazy = true) {
+  const image = document.createElement('img');
+  image.className = className;
+  image.alt = '';
+  if (lazy) image.loading = 'lazy';
+  image.referrerPolicy = 'no-referrer';
+  image.addEventListener('error', () => { image.hidden = true; });
+  image.src = row.imageUrl;
+  return image;
+}
+
+function productPicture(row, lazy) {
+  const picture = document.createElement('span');
+  picture.className = 'product-picture';
+  const fallback = document.createElement('span');
+  fallback.textContent = '暂无图片';
+  fallback.setAttribute('aria-hidden', 'true');
+  picture.append(fallback);
+  if (row.imageUrl) picture.append(productImage(row, '', lazy));
+  return picture;
+}
+
+function openProductDetail(row) {
+  const detail = $('product-detail');
+  $('product-detail-name').textContent = row.name || '未命名商品';
+  $('product-detail-picture').replaceChildren(productPicture(row, false));
+  const fields = [['productId', '商品 ID'], ['brand', '品牌'], ...productFields];
+  $('product-detail-data').replaceChildren(...fields.map(([key, label]) => {
+    const field = document.createElement('div');
+    const term = document.createElement('dt');
+    const value = document.createElement('dd');
+    term.textContent = label;
+    value.textContent = row[key] || '—';
+    field.append(term, value);
+    return field;
+  }));
+  const link = $('product-detail-link');
+  link.hidden = !row.productUrl;
+  if (row.productUrl) link.href = row.productUrl;
+  else link.removeAttribute('href');
+  detail.showModal();
+}
+
 function renderProduct(entry, row) {
   const product = entry.insertCell();
   product.className = 'product-cell';
   const line = document.createElement('div');
   line.className = 'product-name';
-  if (row.imageUrl) {
-    const image = document.createElement('img');
-    image.className = 'product-image';
-    image.alt = '';
-    image.loading = 'lazy';
-    image.referrerPolicy = 'no-referrer';
-    image.addEventListener('error', () => { image.hidden = true; });
-    image.src = row.imageUrl;
-    line.append(image);
-  }
+  if (row.imageUrl) line.append(productImage(row, 'product-image'));
   const text = document.createElement('div');
   const title = document.createElement(row.productUrl ? 'a' : 'strong');
   title.textContent = row.name || '—';
@@ -387,16 +428,46 @@ function renderProduct(entry, row) {
   }
   line.append(text);
   product.append(line);
-  for (const key of ['store', 'sales', 'quantity', 'price', 'statDate', 'salesChange', 'quantityChange', 'priceChange']) {
+  for (const [key] of productFields) {
     cell(entry, row[key], key === 'store' || key === 'statDate' ? '' : 'num');
   }
 }
 
+function renderProductView() {
+  const rows = tables.get('products').rows ?? [];
+  const gallery = $('product-gallery-view');
+  const list = $('product-list-view');
+  const showGallery = productMode === 'gallery';
+  gallery.hidden = !showGallery;
+  list.hidden = showGallery;
+  if (showGallery) {
+    gallery.replaceChildren(...rows.map(row => {
+      const card = button('', 'product-card', () => openProductDetail(row));
+      const title = document.createElement('span');
+      title.className = 'product-card-title';
+      title.textContent = row.name || '未命名商品';
+      card.append(productPicture(row), title);
+      return card;
+    }));
+    gallery.scrollTop = 0;
+  } else {
+    $('products-rows').replaceChildren(...rows.map(row => {
+      const entry = document.createElement('tr');
+      renderProduct(entry, row);
+      return entry;
+    }));
+    list.scrollTop = 0;
+  }
+}
+
 function renderTable(kind, data) {
-  $(kind + '-rows').replaceChildren(...data.rows.map(row => {
-    const entry = document.createElement('tr');
-    if (kind === 'products') renderProduct(entry, row);
-    else {
+  if (kind === 'products') {
+    tables.get(kind).rows = data.rows;
+    $(kind + '-results').hidden = false;
+    renderProductView();
+  } else {
+    $(kind + '-rows').replaceChildren(...data.rows.map(row => {
+      const entry = document.createElement('tr');
       termCell(entry, row.keyword, 'keywords');
       const trend = entry.insertCell();
       if (row.keyword) {
@@ -410,11 +481,20 @@ function renderTable(kind, data) {
       }
       for (const key of ['searchIndex', 'clickIndex', 'paymentIndex', 'clickRate', 'paymentRate',
         'searchChange', 'clickChange', 'paymentChange']) cell(entry, row[key], 'num');
-    }
-    return entry;
-  }));
+      return entry;
+    }));
+    $(kind + '-results').hidden = false;
+  }
   renderPaging(kind + '-', data);
-  $(kind + '-results').hidden = false;
+}
+
+for (const control of productModes) {
+  control.addEventListener('click', () => {
+    if (productMode === control.dataset.productMode) return;
+    productMode = control.dataset.productMode;
+    for (const mode of productModes) mode.setAttribute('aria-pressed', String(mode === control));
+    if (!$('products-results').hidden) renderProductView();
+  });
 }
 
 async function queryTable(kind) {
