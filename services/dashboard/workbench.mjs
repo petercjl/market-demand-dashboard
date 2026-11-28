@@ -9,6 +9,7 @@ const menu = $('category-menu');
 const search = $('category-search');
 const columns = [1, 2, 3].map(level => $('level-' + level));
 const pageSize = 20;
+const productListPageSize = 50;
 const galleryPageSize = 100;
 const storageKey = 'market-insights.category-favorites.v1';
 const catalog = new Map();
@@ -601,7 +602,8 @@ async function queryTable(kind) {
   state.request = request;
   const params = parameters(dates, path);
   params.set('page', state[pageKey]);
-  params.set('pageSize', showGallery ? galleryPageSize : pageSize);
+  const limit = kind === 'products' ? (showGallery ? galleryPageSize : productListPageSize) : pageSize;
+  params.set('pageSize', limit);
   const terms = kind === 'products' && keywordTerms.size ? keywordTerms : rootTerms;
   for (const term of terms) params.append('term', term);
   const searchText = (kind === 'products' ? productSearch : termFilters.get(kind).search).value.trim();
