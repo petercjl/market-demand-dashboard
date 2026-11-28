@@ -30,7 +30,7 @@ esac
 systemctl --user cat "$service" >/dev/null
 state="$HOME/.local/state/market-dashboard-deploy"
 mkdir -p "$state"
-exec 9>"$state/deploy.lock"
+exec 9>>"$state/deploy.lock"
 flock -n 9
 
 stage=$(mktemp -d "$destination/.release.XXXXXX")
@@ -48,15 +48,21 @@ for file in "${files[@]}"; do
   cp -p "$destination/$file" "$backup/$file"
 done
 record="$state/$component.revision"
-if [[ -e $record ]]; then
+if [[ -e $record || -L $record ]]; then
   test -f "$record" && test ! -L "$record"
   cp -p "$record" "$backup/revision"
 fi
 
 healthy() {
-  systemctl --user restart "$service" &&
-    curl --noproxy '*' --retry 5 --retry-connrefused --retry-delay 1 --max-time 5 +      -fsS -o /dev/null "${health[@]}" &&
-    systemctl --user is-active --quiet "$service"
+  systemctl --user restart "$service" || return 1
+  for attempt in {1..6}; do
+    if curl -q --noproxy '*' --max-time 3 -fs -o /dev/null "${health[@]}" &&
+      systemctl --user is-active --quiet "$service"; then
+      return 0
+    fi
+    if [[ $attempt != 6 ]]; then sleep 1; fi
+  done
+  return 1
 }
 
 install_release() {
