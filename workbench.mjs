@@ -1,0 +1,388 @@
+import './pane-layout.mjs';
+
+const $ = id => document.getElementById(id);
+const api = '/api/v1/demand/';
+const groupBar = $('groups');
+const categoryTrigger = $('category-trigger');
+const menu = $('category-menu');
+const search = $('category-search');
+const columns = [1, 2, 3].map(level => $('level-' + level));
+const pageSize = 20;
+const storageKey = 'market-insights.category-favorites.v1';
+const catalog = new Map();
+const presetNames = ['昨日', '前天', '本周', '本月', '今年'];
+const dateInputs = [$('start'), $('end')];
+let bounds, path = [], lists = [[], [], []], group = 'all', page = 1;
+let menuRevision = 0;
+let resultsRequest;
+let showingFavorites = false;
+let favorites = readFavorites();
+
+function readFavorites() {
+  try {
+    const data = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
+    return Array.isArray(data) ? data.filter(item => Array.isArray(item) && item.length > 0 &&
+      item.length <= 3 && item.every(name => typeof name === 'string' && name.length <= 150)).slice(0, 30) : [];
+  } catch {
+    return [];
+  }
+}
+
+function pathKey(value) {
+  return JSON.stringify(value);
+}
+
+function favoriteIndex(value) {
+  return favorites.findIndex(item => pathKey(item) === pathKey(value));
+}
+
+function button(label, className, onClick) {
+  const item = document.createElement('button');
+  item.type = 'button';
+  item.className = className;
+  item.textContent = label;
+  item.addEventListener('click', onClick);
+  return item;
+}
+
+function range() {
+  const [start, end] = dateInputs.map(input => input.value);
+  if (!start || !end || start > end || dateInputs.some(input => !input.validity.valid)) return null;
+  return { start, end };
+}
+
+function parameters(dates, selection) {
+  const params = new URLSearchParams(dates);
+  for (const category of selection) params.append('category', category);
+  return params;
+}
+
+async function readJSON(route, params, signal) {
+  try {
+    const response = await fetch(api + route + (params ? '?' + params : ''), { signal, cache: 'no-store' });
+    return response.ok ? await response.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+async function getCategories(dates, parent) {
+  const params = parameters(dates, parent);
+  const key = params.toString();
+  if (!catalog.has(key)) {
+    const request = readJSON('categories', params).then(data => {
+      if (!Array.isArray(data?.items)) {
+        if (catalog.get(key) === request) catalog.delete(key);
+        return [];
+      }
+      return data.items;
+    });
+    catalog.set(key, request);
+  }
+  return catalog.get(key);
+}
+
+function renderSelection() {
+  const label = path.join(' › ');
+  $('category-label').textContent = label || '全部类目';
+  categoryTrigger.title = label;
+  const saved = favoriteIndex(path) !== -1;
+  $('favorite-toggle').hidden = !path.length;
+  $('favorite-toggle').setAttribute('aria-pressed', String(saved));
+  $('favorite-toggle').setAttribute('aria-label', saved ? '取消收藏当前类目' : '收藏当前类目');
+  $('favorite-toggle').textContent = saved ? '★' : '☆';
+  groupBar.hidden = !path.length || !range();
+}
+
+function normalize(value) {
+  return value.normalize('NFKC').toLocaleLowerCase('zh-CN').trim();
+}
+
+function closeMenu(restoreFocus = false) {
+  menu.hidden = true;
+  categoryTrigger.setAttribute('aria-expanded', 'false');
+  if (restoreFocus) categoryTrigger.focus();
+}
+
+function selectPath(selection, close = false) {
+  const same = pathKey(path) === pathKey(selection);
+  if (!same) {
+    lists = lists.map((items, level) => pathKey(path.slice(0, level)) === pathKey(selection.slice(0, level)) ? items : []);
+    path = selection;
+    page = 1;
+    renderSelection();
+    renderMenu();
+    void queryRoots();
+    void refreshCatalog();
+  }
+  if (close) closeMenu(true);
+}
+
+function renderMenu() {
+  if (menu.hidden) return;
+  const term = normalize(search.value);
+  $('all-categories').setAttribute('aria-pressed', String(!showingFavorites));
+  $('show-favorites').setAttribute('aria-pressed', String(showingFavorites));
+  $('show-favorites').textContent = favorites.length ? '我的收藏（' + favorites.length + '）' : '我的收藏';
+  $('columns').hidden = showingFavorites;
+  $('favorites').hidden = !showingFavorites;
+  if (showingFavorites) {
+    const items = favorites.filter(item => normalize(item.join(' › ')).includes(term));
+    const view = $('favorites');
+    const entries = items.map(item => button(item.join(' › '), 'option', () => selectPath(item, true)));
+    if (!entries.length) {
+      const empty = document.createElement('p');
+      empty.className = 'favorite-empty';
+      empty.textContent = term ? '没有匹配的收藏' : '暂无收藏';
+      entries.push(empty);
+    }
+    view.replaceChildren(...entries);
+    return;
+  }
+
+  for (const [level, column] of columns.entries()) {
+    const focus = document.activeElement;
+    const focusedName = column.contains(focus) ? focus.dataset.category : null;
+    const scroll = column.scrollTop;
+    let refocus;
+    const items = lists[level].filter(name => !term || normalize(name).includes(term) || path[level] === name);
+    column.replaceChildren(...items.map(name => {
+      const item = button(name, 'option', () => {
+        if (term) search.value = '';
+        selectPath([...path.slice(0, level), name], level === 2);
+      });
+      item.dataset.category = name;
+      item.setAttribute('aria-pressed', String(path[level] === name));
+      if (level < 2) {
+        const arrow = document.createElement('span');
+        arrow.className = 'arrow';
+        arrow.setAttribute('aria-hidden', 'true');
+        arrow.textContent = '›';
+        item.append(arrow);
+      }
+      if (name === focusedName) refocus = item;
+      return item;
+    }));
+    column.scrollTop = scroll;
+    refocus?.focus({ preventScroll: true });
+  }
+}
+
+async function refreshCatalog() {
+  const revision = ++menuRevision;
+  const dates = range();
+  if (!dates) return;
+  const root = await getCategories(dates, []);
+  if (revision !== menuRevision) return;
+  lists[0] = root;
+  categoryTrigger.disabled = !root.length;
+  const selected = path.slice();
+  if (!root.includes(selected[0])) {
+    const defaultRoot = root.includes('3C数码配件') ? '3C数码配件' : root[0];
+    selected.splice(0, selected.length, ...(defaultRoot ? [defaultRoot] : []));
+  }
+  for (let level = 1; level < 3; level += 1) {
+    if (selected.length < level) {
+      lists[level] = [];
+      continue;
+    }
+    const children = await getCategories(dates, selected.slice(0, level));
+    if (revision !== menuRevision) return;
+    lists[level] = children;
+    if (selected[level] && !children.includes(selected[level])) selected.splice(level);
+    renderMenu();
+  }
+  if (pathKey(selected) !== pathKey(path)) {
+    path = selected;
+    page = 1;
+    void queryRoots();
+  }
+  renderSelection();
+  if (!root.length) closeMenu();
+  renderMenu();
+}
+
+function hideResults() {
+  $('results').hidden = true;
+  $('scope').hidden = true;
+}
+
+function cell(row, value, className = '') {
+  const element = row.insertCell();
+  element.className = className;
+  element.textContent = value ?? '—';
+  return element;
+}
+
+function renderRows(data, dates, selection) {
+  const max = Math.max(0, ...data.rows.map(row => Number(row.indexValue) || 0));
+  const tbody = $('ranking-rows');
+  tbody.replaceChildren(...data.rows.map((row, i) => {
+    const entry = document.createElement('tr');
+    cell(entry, (data.page - 1) * data.pageSize + i + 1, 'rank');
+    cell(entry, row.word, 'term');
+    const metric = cell(entry, '', 'num');
+    const figure = document.createElement('div'), track = document.createElement('span');
+    const bar = document.createElement('span'), value = document.createElement('span');
+    figure.className = 'index';
+    track.className = 'track';
+    track.setAttribute('aria-hidden', 'true');
+    bar.className = 'bar';
+    const proportion = max ? Math.max(0, Math.min(100, (Number(row.indexValue) || 0) / max * 100)) : 0;
+    bar.style.width = proportion + '%';
+    track.append(bar);
+    value.textContent = row.searchIndex ?? '—';
+    figure.append(track, value);
+    metric.append(figure);
+    const change = Number.parseFloat(row.change);
+    cell(entry, row.change, 'num change' + (change > 0 ? ' up' : change < 0 ? ' down' : ''));
+    return entry;
+  }));
+
+  const hasTotal = Number.isInteger(data.total);
+  const last = hasTotal ? Math.max(1, Math.ceil(data.total / data.pageSize)) : null;
+  $('result-count').textContent = hasTotal ? '共 ' + data.total.toLocaleString('zh-CN') + ' 条' : '';
+  $('page-label').textContent = last ? data.page + ' / ' + last : '第 ' + data.page + ' 页';
+  $('previous').disabled = data.page <= 1;
+  $('next').disabled = last ? data.page >= last : data.rows.length < data.pageSize;
+  $('paging').hidden = data.page === 1 && $('next').disabled;
+  const date = dates.start === dates.end ? dates.start : dates.start + ' 至 ' + dates.end;
+  $('scope').textContent = selection.join(' › ') + ' · ' + date;
+  $('scope').hidden = false;
+  $('results').hidden = false;
+}
+
+async function queryRoots() {
+  resultsRequest?.abort();
+  const dates = range();
+  const selection = path.slice();
+  renderSelection();
+  hideResults();
+  if (!dates || !selection.length) return;
+  const request = new AbortController();
+  resultsRequest = request;
+  const params = parameters(dates, selection);
+  params.set('group', group);
+  params.set('page', page);
+  params.set('pageSize', pageSize);
+  const data = await readJSON('word-roots', params, request.signal);
+  if (resultsRequest !== request || request.signal.aborted || !data?.rows?.length) return;
+  renderRows(data, dates, selection);
+}
+
+function datesChanged() {
+  menuRevision += 1;
+  catalog.clear();
+  lists = [[], [], []];
+  renderMenu();
+  categoryTrigger.disabled = true;
+  page = 1;
+  void queryRoots();
+  void refreshCatalog();
+}
+
+function shift(date, days) {
+  const value = new Date(date + 'T00:00:00Z');
+  value.setUTCDate(value.getUTCDate() + days);
+  return value.toISOString().slice(0, 10);
+}
+
+function recentDates() {
+  const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+  const yesterday = shift(today, -1);
+  const preceding = shift(today, -2);
+  const weekday = new Date(today + 'T00:00:00Z').getUTCDay();
+  const week = shift(today, -((weekday + 6) % 7));
+  return [[yesterday, yesterday], [preceding, preceding], [week, yesterday],
+    [today.slice(0, 7) + '-01', yesterday], [today.slice(0, 4) + '-01-01', yesterday]];
+}
+
+function addPresets() {
+  for (const [i, [initialStart, initialEnd]] of recentDates().entries()) {
+    const start = i > 1 && initialStart < bounds.minDate ? bounds.minDate : initialStart;
+    const end = i > 1 && initialEnd > bounds.maxDate ? bounds.maxDate : initialEnd;
+    const item = button(presetNames[i], 'pill', () => {
+      for (const [index, input] of dateInputs.entries()) input.value = index ? end : start;
+      setActivePreset();
+      datesChanged();
+    });
+    item.dataset.start = start;
+    item.dataset.end = end;
+    item.disabled = start < bounds.minDate || end > bounds.maxDate || start > end;
+    $('presets').append(item);
+  }
+  setActivePreset();
+}
+
+function setActivePreset() {
+  const dates = range();
+  for (const item of $('presets').children) {
+    item.setAttribute('aria-pressed', String(!item.disabled && dates?.start === item.dataset.start && dates?.end === item.dataset.end));
+  }
+}
+
+for (const [index, input] of dateInputs.entries()) {
+  input.addEventListener('change', () => {
+    const [start, end] = dateInputs;
+    if (start.value && end.value && start.value > end.value) dateInputs[1 - index].value = input.value;
+    setActivePreset();
+    datesChanged();
+  });
+}
+
+categoryTrigger.addEventListener('click', () => {
+  if (!menu.hidden) return closeMenu();
+  menu.hidden = false;
+  showingFavorites = false;
+  search.value = '';
+  categoryTrigger.setAttribute('aria-expanded', 'true');
+  renderMenu();
+  search.focus();
+});
+search.addEventListener('input', renderMenu);
+$('all-categories').addEventListener('click', () => { showingFavorites = false; renderMenu(); });
+$('show-favorites').addEventListener('click', () => { showingFavorites = true; renderMenu(); });
+$('favorite-toggle').addEventListener('click', () => {
+  if (!path.length) return;
+  const index = favoriteIndex(path);
+  if (index < 0) favorites = [path.slice(), ...favorites].slice(0, 30);
+  else favorites.splice(index, 1);
+  try { localStorage.setItem(storageKey, JSON.stringify(favorites)); } catch {}
+  renderSelection();
+  renderMenu();
+});
+document.addEventListener('pointerdown', event => {
+  if (!menu.hidden && !menu.contains(event.target) && !$('category-field').contains(event.target)) closeMenu();
+});
+document.addEventListener('keydown', event => {
+  if (!menu.hidden && event.key === 'Escape') {
+    event.preventDefault();
+    closeMenu(true);
+  }
+});
+$('previous').addEventListener('click', () => { page -= 1; void queryRoots(); });
+$('next').addEventListener('click', () => { page += 1; void queryRoots(); });
+
+const options = await readJSON('options');
+for (const item of options?.groups ?? []) {
+  const control = button(item.label, 'pill', () => {
+    if (group === item.id) return;
+    group = item.id;
+    page = 1;
+    for (const sibling of groupBar.children) sibling.setAttribute('aria-pressed', String(sibling.dataset.group === group));
+    void queryRoots();
+  });
+  control.dataset.group = item.id;
+  control.setAttribute('aria-pressed', String(item.id === group));
+  groupBar.append(control);
+}
+if (options?.minDate && options?.maxDate) {
+  bounds = options;
+  for (const input of dateInputs) {
+    input.min = bounds.minDate;
+    input.max = bounds.maxDate;
+    input.value = bounds.maxDate;
+  }
+  addPresets();
+  await refreshCatalog();
+}

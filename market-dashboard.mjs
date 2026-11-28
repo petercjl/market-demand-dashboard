@@ -2,10 +2,15 @@ import { readFile } from 'node:fs/promises';
 import { createServer, request as requestAPI } from 'node:http';
 
 const html = await readFile(new URL('./business-dashboard.html', import.meta.url));
+const scripts = new Map(await Promise.all(['workbench.mjs', 'pane-layout.mjs'].map(async name =>
+  ['/' + name, await readFile(new URL('./' + name, import.meta.url))])));
 const apiSocket = process.env.MARKET_API_SOCKET;
 if (!apiSocket) throw new Error('MARKET_API_SOCKET must be configured.');
 
-const dataPaths = new Set(['/api/v1/demand/categories', '/api/v1/demand/sample']);
+const dataPaths = new Set([
+  '/api/v1/demand/categories', '/api/v1/demand/sample',
+  '/api/v1/demand/options', '/api/v1/demand/word-roots',
+]);
 const http = createServer((request, response) => {
   if (request.method !== 'GET') {
     response.writeHead(405, { Allow: 'GET' }).end();
@@ -16,8 +21,12 @@ const http = createServer((request, response) => {
     response.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store',
-      'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'",
+      'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'",
     }).end(html);
+    return;
+  }
+  if (scripts.has(pathname)) {
+    response.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' }).end(scripts.get(pathname));
     return;
   }
   if (!dataPaths.has(pathname)) {

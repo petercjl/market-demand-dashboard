@@ -1,10 +1,11 @@
 import { spawn } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { categoryRequest, isDate, wordRootRequest } from './demand-filters.mjs';
 
 const origin = 'https://hq.yucekj.com';
 const template = JSON.parse(await readFile(new URL('./demand-template.json', import.meta.url), 'utf8'));
+const config = JSON.parse(await readFile(new URL('./workbench-query-config.json', import.meta.url), 'utf8'));
 
 export class YuceError extends Error {
   constructor(code, message) {
@@ -64,17 +65,18 @@ function launchBrowser(state) {
 
 async function fetchCard(request) {
   if (location.origin !== 'https://hq.yucekj.com') return { status: 401 };
-  const response = await fetch('/api/reportFormItem/getCardData', {
+  const response = await fetch(request.endpoint, {
     method: 'POST', credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json', 'Yuce-App-Version': request.appVersion },
     body: JSON.stringify(request.body), signal: AbortSignal.timeout(12000),
   });
   const contents = await response.json().catch(() => null);
-  const rows = Array.isArray(contents?.data?.cardData) ? contents.data.cardData.slice(0, 8).map(row => ({
+  if (request.kind !== 'roots') return { status: response.status, code: contents?.code, data: contents?.data };
+  const rows = Array.isArray(contents?.data?.cardData) ? contents.data.cardData.map(row => ({
     word: row.columns?.[0], searchIndex: row.columns?.[1], change: row.columns?.[2],
     indexValue: row.origs?.[1],
   })) : null;
-  return { status: response.status, code: contents?.code, rows };
+  return { status: response.status, code: contents?.code, data: { rows, total: contents?.data?.page?.total } };
 }
 
 async function submitLogin({ account, password }) {
@@ -127,19 +129,14 @@ export function createYuceProvider(state) {
       URL.canParse(target.url) && new URL(target.url).origin === origin);
   }
 
-  async function requestSample(sourceCategory) {
+  async function query(endpoint, body, kind) {
     const page = await selectPage();
     if (!page || new URL(page.url).hash.startsWith('#/login')) {
       throw new YuceError('YUCE_LOGIN_REQUIRED', '请在后台完成数据源登录。');
     }
     const { sessionId } = await browser.call('Target.attachToTarget', { targetId: page.targetId, flatten: true });
     try {
-      const request = structuredClone(template);
-      request.body.cancelToken = randomUUID();
-      const conditions = request.body.cardDataConfigList.find(item => item.type === 'QUERY_CONDITION');
-      const category = conditions.cardDataConfigElement.queryConfigList[0].queryList
-        .find(item => item.fieldId === 'D2xebYAN9d');
-      category.conditionItems[0].keys = [sourceCategory];
+      const request = { endpoint, body, kind, appVersion: config.appVersion };
       const response = await browser.call('Runtime.evaluate', {
         expression: `(${fetchCard.toString()})(${JSON.stringify(request)})`,
         awaitPromise: true, returnByValue: true,
@@ -148,20 +145,53 @@ export function createYuceProvider(state) {
       if ([401, 403].includes(data?.status) || /unauth|login|^(401|403)$/i.test(data?.code ?? '')) {
         throw new YuceError('YUCE_LOGIN_REQUIRED', '请在后台完成数据源登录。');
       }
-      if (data?.status !== 200 || data?.code !== '200' || !Array.isArray(data.rows)) {
+      if (data?.status !== 200 || data?.code !== '200' || data.data == null) {
         throw new YuceError('YUCE_NO_SAMPLE', '数据源未返回可用结果，请稍后重试。');
       }
-      return { rows: data.rows, dateRange: template.dateRange, fetchedAt: new Date().toISOString() };
+      return data.data;
     } finally {
       await browser.call('Target.detachFromTarget', { sessionId }).catch(() => {});
     }
   }
 
-  async function sample(sourceCategory) {
-    if (!inFlight.has(sourceCategory)) {
-      inFlight.set(sourceCategory, requestSample(sourceCategory).finally(() => inFlight.delete(sourceCategory)));
+  async function wordRoots(selection) {
+    const key = JSON.stringify(selection);
+    if (!inFlight.has(key)) {
+      inFlight.set(key, query('/api/reportFormItem/getCardData', wordRootRequest(config, selection), 'roots')
+        .finally(() => inFlight.delete(key)));
     }
-    return inFlight.get(sourceCategory);
+    const { rows, total } = await inFlight.get(key);
+    if (!Array.isArray(rows)) throw new YuceError('YUCE_NO_SAMPLE', '数据源未返回可用结果，请稍后重试。');
+    return {
+      rows, page: selection.page, pageSize: selection.pageSize, total: Number.isInteger(total) ? total : null,
+      dateRange: selection.start + ' ~ ' + selection.end, fetchedAt: new Date().toISOString(),
+    };
+  }
+
+  async function requestSample(sourceCategory) {
+    const [start, end] = template.dateRange.split(/\s*~\s*/);
+    return wordRoots({ start, end, path: [sourceCategory], group: 'all', page: 1, pageSize: 8 });
+  }
+
+  async function dateBounds() {
+    const data = await query('/api/exploreData/queryFieldMinMaxValue', { fieldId: config.dimensions[0].fields.date });
+    const minDate = String(data.minValue ?? '').slice(0, 10);
+    const maxDate = String(data.maxValue ?? '').slice(0, 10);
+    if (!isDate(minDate) || !isDate(maxDate)) throw new YuceError('YUCE_NO_SAMPLE', '无法读取可用统计日期。');
+    return { minDate, maxDate };
+  }
+
+  async function categories(selection) {
+    const names = new Set();
+    for (let page = 1; ; page += 1) {
+      const body = categoryRequest(config, selection, page);
+      const data = await query('/api/exploreData/queryFieldUniqueValue', body);
+      if (!Array.isArray(data.records)) throw new YuceError('YUCE_NO_SAMPLE', '无法读取类目。');
+      const before = names.size;
+      for (const name of data.records) if (typeof name === 'string' && name.trim()) names.add(name);
+      if (data.records.length < body.pageSize) return [...names];
+      if (names.size === before || page === 20) throw new YuceError('YUCE_NO_SAMPLE', '无法完整读取类目。');
+    }
   }
 
   async function login(credentials) {
@@ -209,5 +239,5 @@ export function createYuceProvider(state) {
       await browser.call('Target.detachFromTarget', { sessionId }).catch(() => {});
     }
   }
-  return { sample, login, child: browser.child };
+  return { sample: requestSample, categories, dateBounds, wordRoots, login, child: browser.child };
 }

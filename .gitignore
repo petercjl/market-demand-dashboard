@@ -1,5 +1,6 @@
 /demand-template.json
 /demand-preview.json
+/workbench-query-config.json
 /.env
 /.env.*
 /*.log

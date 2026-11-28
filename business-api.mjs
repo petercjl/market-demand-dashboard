@@ -2,6 +2,7 @@ import { chmod, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { createYuceProvider, YuceError } from './yuce-provider.mjs';
+import { isDate, ROOT_GROUPS } from './demand-filters.mjs';
 
 const state = process.env.BUSINESS_API_STATE;
 const socket = join(state, 'api.sock');
@@ -13,10 +14,60 @@ const categories = new Map([
 ]);
 const routes = new Map([
   ['/health', () => ({ service: 'business-api', status: 'ok' })],
-  ['/api/v1/demand/categories', () => Array.from(categories, ([id, { label }]) => ({ id, label }))],
+  ['/api/v1/demand/categories', categoryOptions],
+  ['/api/v1/demand/options', demandOptions],
+  ['/api/v1/demand/word-roots', demandWordRoots],
   ['/api/v1/demand/sample', demandSample],
 ]);
 let loggingIn = false;
+
+function invalid(message) {
+  throw new YuceError('INVALID_SELECTION', message);
+}
+
+function selectionFrom(url, maximumDepth) {
+  const params = url.searchParams;
+  const start = params.get('start');
+  const end = params.get('end');
+  if (!isDate(start) || !isDate(end) || start > end) invalid('请选择有效的统计日期。');
+  const path = params.getAll('category');
+  if (path.length > maximumDepth || path.some(name => !name.trim() || name.length > 150)) invalid('请选择有效类目。');
+  return { start, end, path };
+}
+
+async function whileSignedIn(query, empty) {
+  try {
+    return await query();
+  } catch (error) {
+    if (error.code !== 'YUCE_LOGIN_REQUIRED') throw error;
+    return empty;
+  }
+}
+
+async function demandOptions() {
+  const bounds = await whileSignedIn(() => yuce.dateBounds(), { minDate: null, maxDate: null });
+  return { ...bounds, groups: ROOT_GROUPS };
+}
+
+async function categoryOptions(url) {
+  if (!url.search) return Array.from(categories, ([id, { label }]) => ({ id, label }));
+  const selection = selectionFrom(url, 2);
+  const names = await whileSignedIn(() => yuce.categories(selection), []);
+  return { items: names, level: selection.path.length + 1 };
+}
+
+async function demandWordRoots(url) {
+  const selection = selectionFrom(url, 3);
+  if (!selection.path.length) invalid('请选择一级类目。');
+  const group = url.searchParams.get('group') ?? 'all';
+  const page = Number(url.searchParams.get('page') ?? '1');
+  const pageSize = Number(url.searchParams.get('pageSize') ?? '20');
+  if (!ROOT_GROUPS.some(item => item.id === group) || !Number.isInteger(page) || page < 1 || page > 10000 ||
+      !Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100) invalid('分页或词根分组无效。');
+  return whileSignedIn(() => yuce.wordRoots({ ...selection, group, page, pageSize }), {
+    rows: [], total: null, page, pageSize, dateRange: null, fetchedAt: null,
+  });
+}
 
 async function authenticate(request, response) {
   const length = Number(request.headers['content-length']);
@@ -96,7 +147,8 @@ const server = createServer(async (request, response) => {
     reply(response, 200, await route(url));
   } catch (error) {
     if (error instanceof YuceError) {
-      reply(response, error.code === 'INVALID_CATEGORY' ? 400 : 502, { code: error.code, error: error.message });
+      const invalidRequest = ['INVALID_CATEGORY', 'INVALID_SELECTION'].includes(error.code);
+      reply(response, invalidRequest ? 400 : 502, { code: error.code, error: error.message });
     } else {
       reply(response, 502, { code: 'UPSTREAM_UNAVAILABLE', error: '服务器暂时无法查询数据源，请稍后重试。' });
     }

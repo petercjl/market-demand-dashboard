@@ -4,12 +4,16 @@
 
 ## 仓库内容
 
-- `business-dashboard.html` 和 `market-dashboard.mjs` 是当前线上看板。
-- `business-api.mjs` 和 `yuce-provider.mjs` 是数据服务和上游适配。
+- `business-dashboard.html`、`workbench.mjs`、`pane-layout.mjs` 和 `market-dashboard.mjs` 是看板。
+- `business-api.mjs`、`demand-filters.mjs` 和 `yuce-provider.mjs` 是数据服务和上游适配。
 - [需求分析工作台-设计预览.html](./需求分析工作台-设计预览.html) 是下一版的交互设计稿。
 - [产品需求分析-功能盘点.md](./产品需求分析-功能盘点.md) 记录功能和接口规划。
 
 服务器的报表配置、浏览器资料、登录凭据和访问密钥保存在部署环境中。设计预览使用独立的示意数据。
+
+第一期接入统计日期、三级类目与词根需求。日期、类目和词根分组变更会立即查询。真实报表配置保存在 API 目录中的 `workbench-query-config.json`，由部署环境单独维护。数据接口为 `/api/v1/demand/options`、`/api/v1/demand/categories` 和 `/api/v1/demand/word-roots`。类目使用重复的 `category` 参数按一级到三级排序，日期参数为 `start` 和 `end`。
+
+看板采用可拖宽、可折叠的词根、搜索词和商品列表三栏。本期搜索词和商品列表保留独立栏位，数据接口分后续阶段接入。
 
 ## 发布
 

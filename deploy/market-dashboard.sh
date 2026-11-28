@@ -11,14 +11,15 @@ case "$component" in
   dashboard)
     destination="$HOME/.local/share/market-dashboard"
     service=market-dashboard.service
-    files=(market-dashboard.mjs business-dashboard.html)
+    files=(market-dashboard.mjs business-dashboard.html workbench.mjs pane-layout.mjs)
     health=(http://127.0.0.1:18776/api/v1/demand/categories)
     ;;
   api)
     destination="$HOME/.local/share/business-api"
     service=business-api.service
-    files=(business-api.mjs yuce-provider.mjs)
+    files=(business-api.mjs yuce-provider.mjs demand-filters.mjs)
     test -s "$destination/demand-template.json"
+    test -s "$destination/workbench-query-config.json"
     health=(--unix-socket "$HOME/.local/state/business-api/api.sock" http://localhost/health)
     ;;
   *)
@@ -36,7 +37,9 @@ flock -n 9
 stage=$(mktemp -d "$destination/.release.XXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 for file in "${files[@]}"; do
-  test -f "$destination/$file" && test ! -L "$destination/$file"
+  if [[ -e $destination/$file || -L $destination/$file ]]; then
+    test -f "$destination/$file" && test ! -L "$destination/$file"
+  fi
   git -C "$repo" show "$commit:$file" > "$stage/$file"
   test -s "$stage/$file"
   if [[ $file == *.mjs ]]; then node --check "$stage/$file"; fi
@@ -44,8 +47,10 @@ done
 
 backup=$(mktemp -d "$state/$component-backup.XXXXXX")
 for file in "${files[@]}"; do
-  stat -c '%a %s %n' "$destination/$file"
-  cp -p "$destination/$file" "$backup/$file"
+  if [[ -f $destination/$file ]]; then
+    stat -c '%a %s %n' "$destination/$file"
+    cp -p "$destination/$file" "$backup/$file"
+  fi
 done
 record="$state/$component.revision"
 if [[ -e $record || -L $record ]]; then
@@ -74,8 +79,12 @@ install_release() {
 
 if ! install_release; then
   for file in "${files[@]}"; do
-    cp -p "$backup/$file" "$stage/$file"
-    mv "$stage/$file" "$destination/$file"
+    if [[ -f $backup/$file ]]; then
+      cp -p "$backup/$file" "$stage/$file"
+      mv "$stage/$file" "$destination/$file"
+    else
+      rm -f -- "$destination/$file"
+    fi
   done
   if healthy; then
     printf 'Deployment failed. Restored the previous release from %s\n' "$backup" >&2
