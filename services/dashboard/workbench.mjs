@@ -313,12 +313,43 @@ function termCell(row, value, kind) {
     updateClear(kind);
     selectionChanged(kind);
   });
-  row.classList.add('term-row');
-  row.addEventListener('click', event => {
-    if (event.target !== control) control.click();
-  });
   mark();
-  target.replaceChildren(control);
+  if (kind === 'roots') {
+    row.classList.add('term-row');
+    row.addEventListener('click', event => {
+      if (event.target !== control) control.click();
+    });
+    target.replaceChildren(control);
+    return;
+  }
+  control.title = value;
+  const actions = document.createElement('div');
+  actions.className = 'keyword-actions';
+  actions.append(control, keywordTrendButton(value));
+  target.replaceChildren(actions);
+}
+
+function keywordTrendButton(keyword) {
+  const control = button('', 'pill trend-button', () => {
+    const dates = range();
+    if (dates && path.length) openKeywordTrend(keyword, path[0], dates.end, bounds.minDate, readJSON);
+  });
+  control.title = '查看趋势';
+  control.setAttribute('aria-label', '查看「' + keyword + '」趋势');
+  const namespace = 'http://www.w3.org/2000/svg';
+  const icon = document.createElementNS(namespace, 'svg');
+  icon.setAttribute('viewBox', '0 0 16 16');
+  icon.setAttribute('aria-hidden', 'true');
+  const line = document.createElementNS(namespace, 'polyline');
+  line.setAttribute('points', '2,12 6,8 9,10 14,4');
+  line.setAttribute('fill', 'none');
+  line.setAttribute('stroke', 'currentColor');
+  line.setAttribute('stroke-width', '1.6');
+  line.setAttribute('stroke-linecap', 'round');
+  line.setAttribute('stroke-linejoin', 'round');
+  icon.append(line);
+  control.append(icon);
+  return control;
 }
 
 function renderRows(data, dates, selection) {
@@ -469,16 +500,6 @@ function renderTable(kind, data) {
     $(kind + '-rows').replaceChildren(...data.rows.map(row => {
       const entry = document.createElement('tr');
       termCell(entry, row.keyword, 'keywords');
-      const trend = entry.insertCell();
-      if (row.keyword) {
-        const control = button('趋势', 'pill trend-button', event => {
-          event.stopPropagation();
-          const dates = range();
-          if (dates && path.length) openKeywordTrend(row.keyword, path[0], dates.end, bounds.minDate, readJSON);
-        });
-        control.setAttribute('aria-label', '查看「' + row.keyword + '」趋势');
-        trend.append(control);
-      }
       for (const key of ['searchIndex', 'clickIndex', 'paymentIndex', 'clickRate', 'paymentRate',
         'searchChange', 'clickChange', 'paymentChange']) cell(entry, row[key], 'num');
       return entry;
