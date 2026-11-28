@@ -423,6 +423,42 @@ function productPicture(row, lazy) {
   return picture;
 }
 
+async function copyProductLink(url, control) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(url);
+      return true;
+    } catch {
+      // The fallback also supports the dashboard when served over HTTP.
+    }
+  }
+  const input = document.createElement('textarea');
+  input.className = 'clipboard-input';
+  input.value = url;
+  input.readOnly = true;
+  const focused = document.activeElement;
+  (control.closest('dialog') ?? document.body).append(input);
+  try {
+    input.select();
+    return document.execCommand('copy');
+  } catch {
+    return false;
+  } finally {
+    input.remove();
+    focused?.focus({ preventScroll: true });
+  }
+}
+
+function productCopyButton(url) {
+  let timer;
+  const control = button('复制链接', 'pill copy-product-link', async () => {
+    control.textContent = await copyProductLink(url, control) ? '已复制' : '复制失败';
+    clearTimeout(timer);
+    timer = setTimeout(() => { control.textContent = '复制链接'; }, 1600);
+  });
+  return control;
+}
+
 function openProductDetail(row) {
   const detail = $('product-detail');
   $('product-detail-name').textContent = row.name || '未命名商品';
@@ -441,6 +477,7 @@ function openProductDetail(row) {
   link.hidden = !row.productUrl;
   if (row.productUrl) link.href = row.productUrl;
   else link.removeAttribute('href');
+  $('product-detail-copy').replaceChildren(...(row.productUrl ? [productCopyButton(row.productUrl)] : []));
   detail.showModal();
 }
 
@@ -462,12 +499,16 @@ function renderProduct(entry, row) {
     title.rel = 'noopener noreferrer';
   }
   text.append(title);
+  const meta = document.createElement('div');
+  meta.className = 'product-meta';
   if (row.productId) {
     const id = document.createElement('span');
     id.className = 'product-id';
     id.textContent = row.productId;
-    text.append(id);
+    meta.append(id);
   }
+  if (row.productUrl) meta.append(productCopyButton(row.productUrl));
+  if (meta.childElementCount) text.append(meta);
   line.append(text);
   product.append(line);
   for (const [key] of productFields) {
