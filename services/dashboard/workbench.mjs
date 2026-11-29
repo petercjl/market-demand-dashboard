@@ -415,10 +415,10 @@ function productPicture(row, lazy) {
   return picture;
 }
 
-async function copyProductLink(url, control) {
+async function copyText(text, control) {
   if (navigator.clipboard?.writeText) {
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(text);
       return true;
     } catch {
       // The fallback also supports the dashboard when served over HTTP.
@@ -426,7 +426,7 @@ async function copyProductLink(url, control) {
   }
   const input = document.createElement('textarea');
   input.className = 'clipboard-input';
-  input.value = url;
+  input.value = text;
   input.readOnly = true;
   const focused = document.activeElement;
   (control.closest('dialog') ?? document.body).append(input);
@@ -441,9 +441,28 @@ async function copyProductLink(url, control) {
   }
 }
 
+const agentGuide = $('agent-guide');
+const agentGuideStatus = $('agent-guide-status');
+const promptButtons = [...agentGuide.querySelectorAll('[data-copy-prompt]')];
+$('agent-install-prompt').textContent = `请安装 @lumyne/market-demand 和当前 Agent 的配套 Skill，将需求分析服务地址设为 ${location.origin}，并验证查询。`;
+for (const control of promptButtons) {
+  control.prepend($('copy-link-icon').content.cloneNode(true));
+  control.addEventListener('click', async () => {
+    const copied = await copyText($(control.dataset.copyPrompt).textContent, control);
+    for (const other of promptButtons) delete other.dataset.copyState;
+    control.dataset.copyState = copied ? 'success' : 'error';
+    agentGuideStatus.textContent = copied ? `已${control.textContent.trim()}` : '复制失败，可选中提示词手动复制。';
+  });
+}
+$('agent-connect').addEventListener('click', () => {
+  for (const control of promptButtons) delete control.dataset.copyState;
+  agentGuideStatus.textContent = '';
+  agentGuide.showModal();
+});
+
 function productCopyButton(url) {
   const control = button('', 'pill copy-product-link', async () => {
-    const copied = await copyProductLink(url, control);
+    const copied = await copyText(url, control);
     control.dataset.copyState = copied ? 'success' : 'error';
     control.title = copied ? '已复制商品链接' : '复制失败，点击重试';
     control.setAttribute('aria-label', control.title);

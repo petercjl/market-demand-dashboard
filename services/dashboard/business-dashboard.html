@@ -10,7 +10,11 @@
 .frame{width:calc(100% - 20px);margin:auto}
 .mark{display:flex;flex:none;gap:2px;justify-content:center;align-items:end;width:23px;height:23px;padding:5px;background:#5377ef;border-radius:6px}.mark i{width:3px;height:40%;background:white;border-radius:1px}.mark i:nth-child(2){height:67%}.mark i:nth-child(3){height:100%}
 main{padding:9px 0 10px;display:flex;flex-direction:column;min-width:0}h1,h2,p{margin:0}h1{display:flex;align-items:center;gap:7px;font-size:15px;letter-spacing:-.02em;white-space:nowrap}h2{font-size:17px;letter-spacing:-.015em}
-.panel{background:white;border:1px solid var(--line);border-radius:13px}.filters{position:relative;z-index:2;flex:none;padding:7px 10px;border-radius:9px}.filter-grid{display:grid;grid-template-columns:auto minmax(150px,1fr) auto;align-items:center;gap:12px}
+.panel{background:white;border:1px solid var(--line);border-radius:13px}.filters{position:relative;z-index:2;flex:none;padding:7px 10px;border-radius:9px}.filter-grid{display:grid;grid-template-columns:auto minmax(150px,1fr) auto auto;align-items:center;gap:12px}
+.agent-connect{display:grid;place-items:center;width:32px;height:31px;padding:0;margin-right:clamp(0px,3vw,80px);color:var(--blue)}.agent-connect svg{width:17px;height:17px}.agent-connect:hover{background:var(--wash)}
+.agent-guide{width:min(580px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:20px;border:1px solid var(--line);border-radius:13px;color:var(--ink);background:white;box-shadow:0 20px 70px #182b5036}.agent-guide::backdrop{background:#162a4973}
+.agent-guide-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.agent-guide-head button{width:30px;padding:0;font-size:19px;line-height:1}.agent-guide-intro,.agent-guide-status{color:var(--muted);line-height:1.5}.agent-guide-section{margin-top:17px;border-top:1px solid var(--line);padding-top:14px}.agent-guide-section h3{margin:0 0 7px;font-size:14px}
+.agent-prompt{padding:10px 12px;line-height:1.6;background:#f6f8fc;border:1px solid var(--line);border-radius:7px;overflow-wrap:anywhere;user-select:text}.agent-copy{display:inline-flex;align-items:center;gap:6px;margin-top:8px;background:var(--blue);border-color:var(--blue);color:white}.agent-copy svg{width:15px;height:15px}.agent-copy[data-copy-state="success"]{color:#087451;background:#e8f8ef;border-color:#8fceb0}.agent-guide-status{min-height:1.5em;margin-top:8px;font-size:12px}
 .field{min-width:0;display:flex;align-items:center;gap:6px}.label{flex:none;font-size:12px;font-weight:650;color:var(--muted);white-space:nowrap}.date-field{justify-self:end}.date-field .range{width:min(280px,25vw);min-width:230px}
 .range{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:7px}.range span{color:var(--muted);font-size:12px}
 .control,.category-trigger{height:31px;width:100%;min-width:0;border:1px solid #d3dce9;border-radius:6px;background:white;padding:4px 8px}.control{font-size:13px}.category-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left}.category-trigger span:first-child{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.chevron{font-size:17px;color:var(--muted);line-height:1}
@@ -65,9 +69,9 @@ table{width:100%;border-collapse:separate;border-spacing:0;text-align:left;min-w
 .product-detail-layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start;gap:18px}.product-detail .product-picture{padding:3px;border:1px solid var(--line);border-radius:9px}.product-detail .product-picture img{width:auto;max-width:100%;max-height:65dvh}.product-detail-name{font-size:16px;line-height:1.5;overflow-wrap:anywhere}.product-data{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0}.product-data div{padding:7px 9px;border-radius:6px;background:#f3f6fb;min-width:0}.product-data dt{font-size:11px;color:var(--muted)}.product-data dd{margin:3px 0 0;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.product-source{display:inline-block;color:#2846bb;font-size:13px}
 @media(max-width:600px){.product-detail-layout{grid-template-columns:minmax(0,1fr);gap:12px}}
 @media(min-width:851px) and (min-height:600px){main{height:100dvh}}
-@media(max-width:1100px){.date-field{display:grid;grid-template-columns:auto minmax(0,1fr);row-gap:4px}.date-field .presets{grid-column:2}.date-field .range{width:100%}}
+@media(max-width:1100px){.agent-connect{margin-right:0}.date-field{display:grid;grid-template-columns:auto minmax(0,1fr);row-gap:4px}.date-field .presets{grid-column:2}.date-field .range{width:100%}}
 @media(max-width:850px){.board{display:flex;flex-direction:column;gap:9px;min-height:0}.divider{display:none!important}.pane-body{max-height:65vh}.pane[data-collapsed=true] .pane-head{flex-direction:row;justify-content:space-between;padding:12px}.pane[data-collapsed=true] h2{writing-mode:horizontal-tb}.pane[data-collapsed=true] .collapse{order:0}}
-@media(max-width:690px){.filter-grid{grid-template-columns:minmax(0,1fr);gap:7px}.date-field{justify-self:stretch;grid-template-columns:auto minmax(0,1fr)}.date-field .range{min-width:0}.column h3{padding-inline:7px}.option{padding:7px 5px}}
+@media(max-width:690px){.filter-grid{grid-template-columns:minmax(0,1fr) auto;gap:7px}.agent-connect{grid-area:1/2}.filter-grid #category-field,.filter-grid .date-field{grid-column:1/-1}.date-field{justify-self:stretch;grid-template-columns:auto minmax(0,1fr)}.date-field .range{min-width:0}.column h3{padding-inline:7px}.option{padding:7px 5px}}
 </style>
 </head>
 <body>
@@ -84,6 +88,11 @@ table{width:100%;border-collapse:separate;border-spacing:0;text-align:left;min-w
           <button type="button" id="favorite-toggle" class="save" aria-label="收藏当前类目" aria-pressed="false" hidden>☆</button>
         </div>
       </div>
+      <button class="pill agent-connect" id="agent-connect" type="button" aria-label="连接 Agent" title="连接 Agent" aria-haspopup="dialog" aria-controls="agent-guide">
+        <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m8 11.9 4-4m-5.7 2.7-1.4 1.5a2.7 2.7 0 0 0 3.8 3.8l2.1-2.1m2.9-4.4 1.4-1.5a2.7 2.7 0 0 0-3.8-3.8L9.2 6.2"/>
+        </svg>
+      </button>
       <div class="field date-field">
         <span class="label">统计日期</span>
         <div class="range"><input class="control" id="start" type="date" aria-label="开始日期"><span>至</span><input class="control" id="end" type="date" aria-label="结束日期"></div>
@@ -230,6 +239,24 @@ table{width:100%;border-collapse:separate;border-spacing:0;text-align:left;min-w
       </div>
     </div>
   </div>
+</dialog>
+<dialog class="agent-guide" id="agent-guide" aria-labelledby="agent-guide-heading">
+  <header class="agent-guide-head">
+    <h2 id="agent-guide-heading">连接 Agent</h2>
+    <form method="dialog"><button class="pill" aria-label="关闭连接说明" autofocus>×</button></form>
+  </header>
+  <p class="agent-guide-intro">把提示词发给当前使用的 Agent，由它完成插件安装或更新。</p>
+  <section class="agent-guide-section" aria-labelledby="agent-install-heading">
+    <h3 id="agent-install-heading">安装插件</h3>
+    <p class="agent-prompt" id="agent-install-prompt">请安装 @lumyne/market-demand 和当前 Agent 的配套 Skill，配置此需求分析服务并验证查询。</p>
+    <button class="pill agent-copy" type="button" data-copy-prompt="agent-install-prompt"><span>复制安装提示词</span></button>
+  </section>
+  <section class="agent-guide-section" aria-labelledby="agent-update-heading">
+    <h3 id="agent-update-heading">更新插件</h3>
+    <p class="agent-prompt" id="agent-update-prompt">请将 @lumyne/market-demand 更新到最新稳定版，同步当前 Agent 的配套 Skill，并验证需求分析查询。</p>
+    <button class="pill agent-copy" type="button" data-copy-prompt="agent-update-prompt"><span>复制更新提示词</span></button>
+  </section>
+  <p class="agent-guide-status" id="agent-guide-status" role="status"></p>
 </dialog>
 <template id="copy-link-icon">
   <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
