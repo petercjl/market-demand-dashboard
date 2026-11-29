@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "agent": "generic",
+  "target": "Host-resolved absolute Skill directory",
+  "skill": "market-demand",
+  "runtimeEntry": ".runtime/bin/market-demand.mjs",
+  "hostDiscovery": "Verify through the selected host"
+}

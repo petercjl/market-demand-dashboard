@@ -1,0 +1,18 @@
+{
+  "schema": "portable-skill-adapter",
+  "platform": "generic",
+  "mappings": [
+    {
+      "capability_id": "market-demand.query",
+      "status": "implemented",
+      "features": ["node-22", "json-query", "configured-network-access"],
+      "implementation": {
+        "executable": "node",
+        "entry": ".runtime/bin/market-demand.mjs",
+        "entry_relative_to": "installed-skill-directory",
+        "discovery_args": ["capabilities", "--json"],
+        "service_environment": ["MARKET_DEMAND_API_URL", "MARKET_DEMAND_TOKEN"]
+      }
+    }
+  ]
+}

@@ -1,0 +1,534 @@
+{
+  "schemaVersion": 1,
+  "package": "@lumyne/market-demand",
+  "version": "0.1.0",
+  "cli": "market-demand",
+  "skills": [
+    "market-demand"
+  ],
+  "target_platforms": [
+    "generic"
+  ],
+  "commandContracts": {
+    "version": {
+      "description": "查看 CLI 和包版本",
+      "sideEffects": "none",
+      "options": {
+        "--json": {
+          "type": "boolean"
+        },
+        "--help": {
+          "type": "boolean"
+        }
+      }
+    },
+    "capabilities": {
+      "description": "发现命令、参数和管理契约",
+      "sideEffects": "none",
+      "options": {
+        "--json": {
+          "type": "boolean"
+        },
+        "--help": {
+          "type": "boolean"
+        }
+      }
+    },
+    "doctor": {
+      "description": "验证配置和数据源可用性",
+      "sideEffects": "none",
+      "options": {
+        "--json": {
+          "type": "boolean"
+        },
+        "--help": {
+          "type": "boolean"
+        }
+      }
+    },
+    "dates": {
+      "description": "查询可用统计日期",
+      "sideEffects": "none",
+      "options": {
+        "--json": {
+          "type": "boolean"
+        },
+        "--help": {
+          "type": "boolean"
+        }
+      }
+    },
+    "categories": {
+      "description": "按父路径列出下一级类目",
+      "sideEffects": "none",
+      "options": {
+        "--json": {
+          "type": "boolean"
+        },
+        "--help": {
+          "type": "boolean"
+        },
+        "--category": {
+          "type": "string",
+          "repeatable": true
+        },
+        "--date": {
+          "type": "string"
+        },
+        "--start": {
+          "type": "string"
+        },
+        "--end": {
+          "type": "string"
+        }
+      }
+    },
+    "word-roots": {
+      "description": "查询词根排行",
+      "sideEffects": "none",
+      "options": {
+        "--json": {
+          "type": "boolean"
+        },
+        "--help": {
+          "type": "boolean"
+        },
+        "--category": {
+          "type": "string",
+          "repeatable": true
+        },
+        "--date": {
+          "type": "string"
+        },
+        "--start": {
+          "type": "string"
+        },
+        "--end": {
+          "type": "string"
+        },
+        "--search": {
+          "type": "string"
+        },
+        "--page": {
+          "type": "string"
+        },
+        "--page-size": {
+          "type": "string"
+        }
+      }
+    },
+    "keywords": {
+      "description": "查询搜索词指标，可筛选任一指定词根",
+      "sideEffects": "none",
+      "options": {
+        "--json": {
+          "type": "boolean"
+        },
+        "--help": {
+          "type": "boolean"
+        },
+        "--category": {
+          "type": "string",
+          "repeatable": true
+        },
+        "--date": {
+          "type": "string"
+        },
+        "--start": {
+          "type": "string"
+        },
+        "--end": {
+          "type": "string"
+        },
+        "--search": {
+          "type": "string"
+        },
+        "--page": {
+          "type": "string"
+        },
+        "--page-size": {
+          "type": "string"
+        },
+        "--root": {
+          "type": "string",
+          "repeatable": true
+        }
+      }
+    },
+    "keyword-trend": {
+      "description": "查询精确搜索词在指定类目中的趋势",
+      "sideEffects": "none",
+      "options": {
+        "--json": {
+          "type": "boolean"
+        },
+        "--help": {
+          "type": "boolean"
+        },
+        "--category": {
+          "type": "string",
+          "repeatable": true
+        },
+        "--date": {
+          "type": "string"
+        },
+        "--start": {
+          "type": "string"
+        },
+        "--end": {
+          "type": "string"
+        },
+        "--keyword": {
+          "type": "string"
+        },
+        "--metric": {
+          "type": "string"
+        },
+        "--granularity": {
+          "type": "string"
+        }
+      }
+    },
+    "products": {
+      "description": "按页查询商品，可按 ID、文本和关联词筛选",
+      "sideEffects": "none",
+      "options": {
+        "--json": {
+          "type": "boolean"
+        },
+        "--help": {
+          "type": "boolean"
+        },
+        "--category": {
+          "type": "string",
+          "repeatable": true
+        },
+        "--date": {
+          "type": "string"
+        },
+        "--start": {
+          "type": "string"
+        },
+        "--end": {
+          "type": "string"
+        },
+        "--search": {
+          "type": "string"
+        },
+        "--page": {
+          "type": "string"
+        },
+        "--page-size": {
+          "type": "string"
+        },
+        "--id": {
+          "type": "string"
+        },
+        "--term": {
+          "type": "string",
+          "repeatable": true
+        }
+      }
+    },
+    "skill source": {
+      "description": "定位随包提供的 Skill",
+      "sideEffects": "none",
+      "options": {
+        "--json": {
+          "type": "boolean"
+        },
+        "--help": {
+          "type": "boolean"
+        },
+        "--name": {
+          "type": "string"
+        },
+        "--all": {
+          "type": "boolean"
+        }
+      }
+    },
+    "skill status": {
+      "description": "核对指定 Agent 的 Skill 与运行时",
+      "sideEffects": "none",
+      "options": {
+        "--json": {
+          "type": "boolean"
+        },
+        "--help": {
+          "type": "boolean"
+        },
+        "--name": {
+          "type": "string"
+        },
+        "--agent": {
+          "type": "string"
+        },
+        "--target-dir": {
+          "type": "string"
+        }
+      }
+    },
+    "skill install": {
+      "description": "安装 Skill 和独立运行时",
+      "sideEffects": "local-write",
+      "options": {
+        "--json": {
+          "type": "boolean"
+        },
+        "--help": {
+          "type": "boolean"
+        },
+        "--name": {
+          "type": "string"
+        },
+        "--agent": {
+          "type": "string"
+        },
+        "--target-dir": {
+          "type": "string"
+        }
+      }
+    },
+    "skill update": {
+      "description": "从当前包同步 Skill 和独立运行时",
+      "sideEffects": "local-write",
+      "options": {
+        "--json": {
+          "type": "boolean"
+        },
+        "--help": {
+          "type": "boolean"
+        },
+        "--name": {
+          "type": "string"
+        },
+        "--agent": {
+          "type": "string"
+        },
+        "--target-dir": {
+          "type": "string"
+        }
+      }
+    },
+    "update check": {
+      "description": "检查 npm 稳定版",
+      "sideEffects": "none",
+      "options": {
+        "--json": {
+          "type": "boolean"
+        },
+        "--help": {
+          "type": "boolean"
+        }
+      }
+    },
+    "update install": {
+      "description": "安装 npm 稳定版并同步选定 Agent 的 Skill",
+      "sideEffects": "package-and-skill-update",
+      "options": {
+        "--json": {
+          "type": "boolean"
+        },
+        "--help": {
+          "type": "boolean"
+        },
+        "--name": {
+          "type": "string"
+        },
+        "--agent": {
+          "type": "string"
+        },
+        "--target-dir": {
+          "type": "string"
+        }
+      }
+    },
+    "install-notice": {
+      "description": "查看包安装提示",
+      "sideEffects": "none",
+      "options": {
+        "--json": {
+          "type": "boolean"
+        },
+        "--help": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "configuration": {
+    "apiUrl": "MARKET_DEMAND_API_URL",
+    "accessToken": "MARKET_DEMAND_TOKEN",
+    "authorization": "Read-only access to the configured deployment. Authentication is enforced by the deployment."
+  },
+  "defaults": {
+    "page": 1,
+    "pageSize": 50,
+    "maxPageSize": 100,
+    "listingDate": "latest_available",
+    "trendDays": 30
+  },
+  "discoveryContract": {
+    "schemaVersion": 1,
+    "commandsField": "commandContracts",
+    "entryPoints": [
+      {
+        "argv": [
+          "capabilities",
+          "--json"
+        ],
+        "result": "manifest"
+      },
+      {
+        "argv": [
+          "skill",
+          "source",
+          "--json"
+        ],
+        "result": "source"
+      }
+    ],
+    "version": {
+      "command": "version",
+      "argv": [
+        "version",
+        "--json"
+      ],
+      "fields": {
+        "package": {
+          "field": "package",
+          "type": "string"
+        },
+        "version": {
+          "field": "version",
+          "type": "string"
+        }
+      }
+    },
+    "skillCollection": {
+      "namesField": "skills",
+      "default": "market-demand",
+      "selector": {
+        "option": "--name",
+        "type": "string"
+      },
+      "enumeration": {
+        "argv": [
+          "skill",
+          "source",
+          "--all",
+          "--json"
+        ],
+        "itemsField": "items",
+        "completeField": "complete"
+      },
+      "namedSource": [
+        "skill",
+        "source",
+        "--name",
+        "{skill}",
+        "--json"
+      ]
+    }
+  },
+  "maintenanceContract": {
+    "schemaVersion": 1,
+    "source": {
+      "name": {
+        "field": "name",
+        "type": "string"
+      },
+      "package": {
+        "field": "package",
+        "type": "string"
+      },
+      "version": {
+        "field": "version",
+        "type": "string"
+      },
+      "path": {
+        "field": "path",
+        "type": "string"
+      }
+    },
+    "status": {
+      "name": {
+        "field": "name",
+        "type": "string"
+      },
+      "package": {
+        "field": "package",
+        "type": "string"
+      },
+      "version": {
+        "field": "version",
+        "type": "string"
+      },
+      "target": {
+        "field": "target",
+        "type": "string"
+      },
+      "installed": {
+        "field": "installed",
+        "type": "boolean"
+      },
+      "managed": {
+        "field": "managed",
+        "type": "boolean"
+      },
+      "current": {
+        "field": "current",
+        "type": "boolean"
+      },
+      "edited": {
+        "field": "edited",
+        "type": "boolean"
+      },
+      "verification": {
+        "field": "verification",
+        "type": "object"
+      },
+      "recovery": {
+        "field": "recovery",
+        "type": "object"
+      }
+    },
+    "targetOptions": {
+      "--target-dir": {
+        "kind": "skill-directory"
+      }
+    },
+    "agentEligibility": "valid-name-with-generic-fallback",
+    "hostDiscoveryAuthority": "host"
+  },
+  "installationLifecycle": {
+    "skillRequired": true,
+    "updateRequiresSkillSync": true,
+    "required_components": [
+      "cli",
+      "skill"
+    ],
+    "agentNeutral": true,
+    "installGuide": "INSTALL.md",
+    "updateGuide": "UPDATE.md",
+    "targetRequired": true,
+    "hostRegistrationRequired": true,
+    "installationMode": "copy",
+    "sharedLinksAllowed": false,
+    "isolatedRuntimeRequired": true,
+    "install": "Resolve the calling Agent Skill directory, install the exact target, then verify host discovery.",
+    "update": "Resolve the existing managed target, then update the isolated runtime and Skill together.",
+    "verification": "Verify content hashes, package version, actual entry point and host discovery."
+  },
+  "automaticUpdates": {
+    "enabledByDefault": true,
+    "intervalHours": 24,
+    "timeoutMs": 1000,
+    "defaultMode": "notify",
+    "trigger": "First successful data query during each UTC day",
+    "configuration": "Uses XDG_STATE_HOME when provided",
+    "disable": "MARKET_DEMAND_UPDATE_CHECK=0",
+    "recovery": "Use update check to retry without the advisory interval"
+  }
+}

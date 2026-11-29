@@ -1,0 +1,16 @@
+{
+  "name": "@lumyne/market-demand",
+  "version": "0.1.0",
+  "description": "Read-only market demand queries and a portable Agent Skill",
+  "type": "module",
+  "bin": { "market-demand": "bin/market-demand.mjs" },
+  "engines": { "node": ">=22" },
+  "files": ["bin", "lib", "skills", "adapters", "capabilities.json", "INSTALL.md", "UPDATE.md"],
+  "scripts": {
+    "test": "node --test",
+    "prepack": "node lib/prepack.mjs",
+    "postinstall": "node bin/market-demand.mjs install-notice"
+  },
+  "publishConfig": { "access": "public" },
+  "repository": { "type": "git", "url": "git+https://github.com/petercjl/market-demand-dashboard.git", "directory": "packages/market-demand" }
+}

@@ -1,0 +1,23 @@
+{
+  "schema": "portable-skill-capabilities",
+  "schema_version": "1.0.0",
+  "target_platforms": ["generic"],
+  "host_resolution": {
+    "fallback_adapter": "generic"
+  },
+  "capabilities": [
+    {
+      "id": "market-demand.query",
+      "purpose": "Query dates, categories, word roots, keywords, keyword trends, and products.",
+      "required": true,
+      "required_features": ["node-22", "json-query", "configured-network-access"],
+      "input_fields": ["command", "options"],
+      "output_fields": ["schemaVersion", "ok", "scope", "data", "error"],
+      "side_effects": {
+        "external_mutation": false,
+        "may_cost_money": false,
+        "authorization": "Read access to the configured service"
+      }
+    }
+  ]
+}
