@@ -113,6 +113,13 @@ export function tableRequest(template, kind, selection) {
   const field = fieldId(kind === 'products' ? '商品名称' : '关键词');
   const queryList = [];
   if (selection.terms?.length) queryList.push(containsCondition(field, selection.terms));
+  if (selection.exact) {
+    const exactField = kind === 'products' ? fieldId('商品ID') : field;
+    queryList.push({
+      fieldId: exactField, andCondition: true,
+      conditionItems: [{ fieldId: exactField, queryConditionType: 'IN', keys: [selection.exact] }],
+    });
+  }
   if (selection.search) {
     if (kind === 'products') {
       const fields = [field, fieldId('商品ID'), fieldId('店铺标题')];
@@ -166,7 +173,12 @@ export function tableRows(template, kind, data, selection) {
     const dimensions = data.rowHeadList?.[index]?.cardHeadItemList ?? [];
     const dimension = (alias, occurrence) => plain(dimensions.find(head =>
       head.fieldId === fieldId(alias, 'ROW', occurrence))?.displayValue);
-    const value = (alias, occurrence) => row.columns?.[columnIds.indexOf(fieldId(alias, 'COLUMN', occurrence))];
+    const columnIndex = (alias, occurrence) => columnIds.indexOf(fieldId(alias, 'COLUMN', occurrence));
+    const value = (alias, occurrence) => row.columns?.[columnIndex(alias, occurrence)];
+    const numeric = alias => {
+      const original = row.origs?.[columnIndex(alias)];
+      return typeof original === 'number' && Number.isFinite(original) ? original : null;
+    };
     const column = (alias, occurrence) => plain(value(alias, occurrence));
     if (kind === 'keywords') {
       return {
@@ -175,6 +187,7 @@ export function tableRows(template, kind, data, selection) {
         clickIndex: column('点击指数'), clickChange: column('环比增幅', 1),
         clickRate: column('点击率'), paymentIndex: column('支付指数'),
         paymentChange: column('环比增幅', 2), paymentRate: column('支付转化率'),
+        searchValue: numeric('搜索指数'), clickValue: numeric('点击指数'), paymentValue: numeric('支付指数'),
       };
     }
     return {

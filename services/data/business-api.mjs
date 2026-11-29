@@ -152,7 +152,7 @@ async function whileSignedIn(query, empty) {
     return await query();
   } catch (error) {
     if (!['YUCE_LOGIN_REQUIRED', 'YUCE_SOURCE_NOT_READY'].includes(error.code)) throw error;
-    return empty;
+    return { ...empty, sourceStatus: error.code === 'YUCE_LOGIN_REQUIRED' ? 'login_required' : 'source_not_ready' };
   }
 }
 
@@ -164,8 +164,8 @@ async function demandOptions() {
 async function categoryOptions(url) {
   if (!url.search) return Array.from(categories, ([id, { label }]) => ({ id, label }));
   const selection = selectionFrom(url, 2);
-  const names = await whileSignedIn(() => yuce.categories(selection), []);
-  return { items: names, level: selection.path.length + 1 };
+  const level = selection.path.length + 1;
+  return whileSignedIn(async () => ({ items: await yuce.categories(selection), level }), { items: [], level });
 }
 
 function textFilters(params) {
@@ -199,7 +199,9 @@ async function demandTable(url, kind) {
   if (!Number.isInteger(page) || page < 1 || page > 10000 ||
       !Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100) invalid('分页无效。');
   const filters = textFilters(url.searchParams);
-  return whileSignedIn(() => yuce.table(kind, { ...selection, page, pageSize, ...filters }), {
+  const exact = url.searchParams.get(kind === 'keywords' ? 'keyword' : 'productId')?.trim();
+  if (exact !== undefined && (!exact || exact.length > 150)) invalid('请输入有效的搜索词或商品 ID。');
+  return whileSignedIn(() => yuce.table(kind, { ...selection, page, pageSize, ...filters, exact }), {
     rows: [], total: null, page, pageSize, fetchedAt: null,
   });
 }
@@ -212,8 +214,7 @@ async function demandKeywordTrend(url) {
       Date.parse(selection.end) - Date.parse(selection.start) >= 366 * 86400000) {
     invalid('请选择有效的类目、搜索词、趋势指标和日期范围。');
   }
-  const points = await whileSignedIn(() => yuce.keywordTrend({ ...selection, metric, keyword }), []);
-  return { points };
+  return whileSignedIn(async () => ({ points: await yuce.keywordTrend({ ...selection, metric, keyword }) }), { points: [] });
 }
 
 async function authenticate(request, response) {
