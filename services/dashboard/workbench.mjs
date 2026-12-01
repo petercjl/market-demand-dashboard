@@ -661,9 +661,20 @@ async function queryRoots() {
   const searchText = termFilters.get('roots').search.value.trim();
   if (searchText) params.set('search', searchText);
   const data = await readJSON('word-roots', params, request.signal);
-  if (resultsRequest !== request || request.signal.aborted || !data?.fetchedAt) return;
-  if (data.rows.length) renderRows(data);
-  else if (searchText) $('roots-empty').hidden = false;
+  if (resultsRequest !== request || request.signal.aborted) return;
+  if (data?.fetchedAt && data.rows.length) {
+    renderRows(data);
+    return;
+  }
+  const status = $('roots-empty');
+  if (data?.sourceStatus === 'login_required') {
+    status.textContent = '词根数据源需要重新登录。';
+  } else if (!data?.fetchedAt) {
+    status.textContent = '词根暂时无法加载，请稍后重试。';
+  } else {
+    status.textContent = searchText ? '没有匹配的词根。' : '当前类目和统计日期暂无词根数据。';
+  }
+  status.hidden = false;
 }
 
 function datesChanged() {
